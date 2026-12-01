@@ -11,8 +11,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Chart.js -->
+    <!-- Chart.js + Hammer.js + Plugin Zoom -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
     <!-- SheetJS pour import/export Excel XLSX & CSV -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
@@ -201,7 +203,7 @@
 
         <!-- Pied du menu avec Copyright -->
         <div class="pt-3 border-t border-slate-800/80 px-3 text-[11px] text-slate-500 flex items-center justify-between gap-2">
-            <span class="truncate">&copy; 2026 Jérôme JOUARDET</span>
+            <span class="truncate">&copy; 2026 MBS46</span>
             <span class="font-mono shrink-0">v1.0</span>
         </div>
     </aside>
@@ -255,6 +257,8 @@
                                 <option value="VTT">VTT</option>
                                 <option value="Gravel">Gravel</option>
                                 <option value="Route">Route</option>
+                                <option value="Virtuel">Virtuel</option>
+                                <option value="VAE">VAE</option>
                             </select>
                         </div>
                     </div>
@@ -349,42 +353,73 @@
                 </div>
 
                 <!-- Chart 3 : Progression multi-critères -->
-				<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-					<div>
-						<h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2 mb-2.5">
-							<i class="fa-solid fa-chart-column text-emerald-500"></i>
-							<span data-i18n="chartProgTitle">Progression</span>
-						</h3>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2 mb-2.5">
+                            <i class="fa-solid fa-chart-column text-emerald-500"></i>
+                            <span data-i18n="chartProgTitle">Progression</span>
+                        </h3>
 
-						<!-- Filtres multi-sélection sous le titre -->
-						<div id="progSeriesFilters" class="flex flex-wrap gap-1.5 mb-3">
-							<button type="button" data-metric="distance" onclick="toggleProgressionMetric('distance')"
-								class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-orange-500/20 border-orange-500 text-orange-300">
-								<i class="fa-solid fa-route mr-1"></i><span data-i18n="progFilterDist">Distance</span>
-							</button>
-							<button type="button" data-metric="elevation" onclick="toggleProgressionMetric('elevation')"
-								class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-sky-500/20 border-sky-500 text-sky-300">
-								<i class="fa-solid fa-mountain mr-1"></i><span data-i18n="progFilterElev">D+</span>
-							</button>
-							<button type="button" data-metric="duration" onclick="toggleProgressionMetric('duration')"
-								class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-								<i class="fa-solid fa-stopwatch mr-1"></i><span data-i18n="progFilterDur">Durée</span>
-							</button>
-							<button type="button" data-metric="ftp" onclick="toggleProgressionMetric('ftp')"
-								class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-								<i class="fa-solid fa-bolt mr-1"></i><span>FTP (W)</span>
-							</button>
-							<button type="button" data-metric="avgSpeed" onclick="toggleProgressionMetric('avgSpeed')"
-								class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-								<i class="fa-solid fa-gauge-high mr-1"></i><span data-i18n="progFilterAvg">Moyenne</span>
-							</button>
-						</div>
-					</div>
+                        <!-- Filtres multi-sélection sous le titre -->
+                        <div id="progSeriesFilters" class="flex flex-wrap gap-1.5 mb-2.5">
+                            <button type="button" data-metric="distance" onclick="toggleProgressionMetric('distance')"
+                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-orange-500/20 border-orange-500 text-orange-300">
+                                <i class="fa-solid fa-route mr-1"></i><span data-i18n="progFilterDist">Distance</span>
+                            </button>
+                            <button type="button" data-metric="elevation" onclick="toggleProgressionMetric('elevation')"
+                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-sky-500/20 border-sky-500 text-sky-300">
+                                <i class="fa-solid fa-mountain mr-1"></i><span data-i18n="progFilterElev">D+</span>
+                            </button>
+                            <button type="button" data-metric="duration" onclick="toggleProgressionMetric('duration')"
+                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                <i class="fa-solid fa-stopwatch mr-1"></i><span data-i18n="progFilterDur">Durée</span>
+                            </button>
+                            <button type="button" data-metric="ftp" onclick="toggleProgressionMetric('ftp')"
+                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                <i class="fa-solid fa-bolt mr-1"></i><span>FTP (W)</span>
+                            </button>
+                            <button type="button" data-metric="avgSpeed" onclick="toggleProgressionMetric('avgSpeed')"
+                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                <i class="fa-solid fa-gauge-high mr-1"></i><span data-i18n="progFilterAvg">Moyenne</span>
+                            </button>
+                        </div>
 
-					<div class="relative h-64">
-						<canvas id="chartHistory"></canvas>
-					</div>
-				</div>
+                        <!-- Périodes rapides + Reset zoom -->
+                        <div id="progPeriodBar" class="flex flex-wrap items-center justify-between gap-1.5 mb-3">
+                            <div class="flex flex-wrap gap-1">
+                                <button type="button" data-period="1M" onclick="setProgressionPeriod('1M')"
+                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                    1M
+                                </button>
+                                <button type="button" data-period="3M" onclick="setProgressionPeriod('3M')"
+                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                    3M
+                                </button>
+                                <button type="button" data-period="6M" onclick="setProgressionPeriod('6M')"
+                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                    6M
+                                </button>
+                                <button type="button" data-period="1Y" onclick="setProgressionPeriod('1Y')"
+                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                    1A
+                                </button>
+                                <button type="button" data-period="ALL" onclick="setProgressionPeriod('ALL')"
+                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-emerald-500/20 border-emerald-500 text-emerald-300">
+                                    <span data-i18n="progPeriodAll">Tout</span>
+                                </button>
+                            </div>
+
+                            <button type="button" onclick="resetProgressionZoom()" title="Réinitialiser le zoom"
+                                class="px-2 py-0.5 rounded-md text-[11px] font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition-all">
+                                <i class="fa-solid fa-magnifying-glass-minus mr-1"></i><span data-i18n="progResetZoom">Reset</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative h-64">
+                        <canvas id="chartHistory"></canvas>
+                    </div>
+                </div>
             </section>
 
             <!-- Synthèse des Records Section -->
@@ -419,6 +454,8 @@
                             <option value="VTT">VTT</option>
                             <option value="Gravel">Gravel</option>
                             <option value="Route">Route</option>
+                            <option value="Virtuel">Virtuel</option>
+                            <option value="VAE">VAE</option>
                         </select>
                     </div>
                 </div>
@@ -509,71 +546,71 @@
                     </h3>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm text-slate-300">
-                        <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800 select-none">
+                <div class="max-h-[65vh] overflow-y-auto overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300 border-collapse">
+                        <thead class="sticky top-0 z-20 bg-slate-950 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800 select-none shadow-md">
                             <tr>
-                                <th class="px-4 py-3 whitespace-nowrap">
+                                <th class="px-4 py-3 whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('date')" class="flex items-center gap-1.5 hover:text-white transition-colors uppercase">
                                         <span data-i18n="colDate">Date</span>
                                         <span id="sort-icon-date" class="text-orange-400"><i class="fa-solid fa-sort-down"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 whitespace-nowrap">
+                                <th class="px-4 py-3 whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('activity')" class="flex items-center gap-1.5 hover:text-white transition-colors uppercase">
                                         <span data-i18n="colActivity">Activité</span>
                                         <span id="sort-icon-activity" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 whitespace-nowrap">
+                                <th class="px-4 py-3 whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('location')" class="flex items-center gap-1.5 hover:text-white transition-colors uppercase">
                                         <span data-i18n="colLocRoute">Lieu / Parcours</span>
                                         <span id="sort-icon-location" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-right whitespace-nowrap">
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('distance')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
                                         <span data-i18n="colDistance">Distance</span>
                                         <span id="sort-icon-distance" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-right whitespace-nowrap">
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('elevation')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
                                         <span>D+</span>
                                         <span id="sort-icon-elevation" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-right whitespace-nowrap">
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('duration')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
                                         <span data-i18n="colDuration">Durée</span>
                                         <span id="sort-icon-duration" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-right whitespace-nowrap">
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('avgSpeed')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
                                         <span data-i18n="colAvg">Moyenne</span>
                                         <span id="sort-icon-avgSpeed" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-right whitespace-nowrap">
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('ftp')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
                                         <span>FTP (W)</span>
                                         <span id="sort-icon-ftp" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-center whitespace-nowrap">
+                                <th class="px-4 py-3 text-center whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('difficulty')" class="inline-flex items-center justify-center gap-1.5 hover:text-white transition-colors uppercase">
                                         <span data-i18n="colScoreDiff">Score Diff.</span>
                                         <span id="sort-icon-difficulty" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-center whitespace-nowrap">
+                                <th class="px-4 py-3 text-center whitespace-nowrap bg-slate-950">
                                     <button onclick="toggleSort('conditions')" class="inline-flex items-center justify-center gap-1.5 hover:text-white transition-colors uppercase">
                                         <span data-i18n="colWeather">Météo / Terrain</span>
                                         <span id="sort-icon-conditions" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
                                     </button>
                                 </th>
-                                <th class="px-4 py-3 text-center whitespace-nowrap" data-i18n="colActions">Actions</th>
+                                <th class="px-4 py-3 text-center whitespace-nowrap bg-slate-950" data-i18n="colActions">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="ridesTableBody" class="divide-y divide-slate-800/60">
@@ -613,6 +650,8 @@
                             <option value="VTT">VTT</option>
                             <option value="Gravel">Gravel</option>
                             <option value="Route">Route</option>
+                            <option value="Virtuel">Virtuel</option>
+                            <option value="VAE">VAE</option>
                         </select>
                     </div>
                     <!-- Lieu -->
@@ -691,10 +730,10 @@
                         <div>
                             <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblItemp">Itemp (Temp.)</label>
                             <select id="inputItemp" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-orange-500">
-                                <option value="Moyen 12-19">Moyen 12-19° (1.0)</option>
-                                <option value="Froid 6-11">Froid 6-11° (1.25)</option>
-                                <option value="Chaud 20-28">Chaud 20-28° (1.25)</option>
                                 <option value="Très Froid <5">Très Froid &lt;5° (1.4)</option>
+                                <option value="Froid 6-11">Froid 6-11° (1.25)</option>
+                                <option value="Moyen 12-19">Moyen 12-19° (1.0)</option>
+                                <option value="Chaud 20-28">Chaud 20-28° (1.25)</option>
                                 <option value="Très Chaud >28">Très Chaud &gt;28° (1.4)</option>
                             </select>
                         </div>
@@ -719,8 +758,8 @@
     </div>
 
     <!-- Modal : Réglages -->
-    <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 modal-safe">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+    <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative my-auto max-h-full overflow-y-auto">
             <button onclick="closeModal('settingsModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
                 <i class="fa-solid fa-xmark text-xl"></i>
             </button>
@@ -768,6 +807,30 @@
                             <input type="number" step="0.1" id="cfgRouteCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
                         </div>
                     </div>
+
+                    <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-sm font-semibold text-slate-200">Virtuel</span>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Moy Ref</label>
+                            <input type="number" step="0.1" id="cfgVirtuelMoy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Coef</label>
+                            <input type="number" step="0.1" id="cfgVirtuelCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-sm font-semibold text-slate-200">VAE</span>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Moy Ref</label>
+                            <input type="number" step="0.1" id="cfgVaeMoy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Coef</label>
+                            <input type="number" step="0.1" id="cfgVaeCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                    </div>
                 </div>
 
                 <div class="flex justify-end space-x-3 pt-4 border-t border-slate-800">
@@ -792,13 +855,13 @@
                 </div>
                 <div>
                     <h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
-                    <p class="text-xs text-slate-400 font-mono">Version 1.0 &bull; &copy; 2026 Jérôme JOUARDET</p>
+                    <p class="text-xs text-slate-400 font-mono">Version 1.0 &bull; &copy; 2026 MBS46</p>
                 </div>
             </div>
 
             <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p data-i18n="aboutIntro">
-                    My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel et Route) en toute autonomie.
+                    My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.
                 </p>
 
                 <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2">
@@ -834,7 +897,7 @@
                             <span data-i18n="aboutImportStep4Prefix">Dans l’app, supprimer la sortie créée manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-red-950/60 text-red-300 px-2 py-0.5 rounded-lg border border-red-800/60 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-trash-can"></i><span data-i18n="btnClearAll">Tout supprimer</span></button><span data-i18n="aboutImportStep4Suffix">).</span>
                         </li>
                         <li>
-                            <span data-i18n="aboutImportStep5Prefix">Vous pouvez maintenant Importer ce fichier qui contient vos données (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-import text-orange-400"></i><span data-i18n="btnImport">Importer</span></button><span data-i18n="aboutImportStep5Suffix">).</span>
+                            <span data-i18n="aboutImportStep5Prefix">Vous pouvez maintenant Importer ce fichier qui contient vos données (",</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-import text-orange-400"></i><span data-i18n="btnImport">Importer</span></button><span data-i18n="aboutImportStep5Suffix">).</span>
                         </li>
                     </ul>
                 </div>
@@ -944,7 +1007,7 @@
                 menuSupport: "Soutien au développeur",
                 menuContact: "Contact",
                 aboutTitle: "À propos de My Bike Stats",
-                aboutIntro: "My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel et Route) en toute autonomie.",
+                aboutIntro: "My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.",
                 aboutFeaturesTitle: "Fonctionnalités clés",
                 aboutFeat1: "Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.",
                 aboutFeat2: "Détection automatique et manuelle des records personnels avec suivi de leur évolution chronologique.",
@@ -990,13 +1053,15 @@
                 chartDiffTitle: "Répartition par Difficulté",
                 chartActTitle: "Répartition par Activité",
                 chartProgTitle: "Progression",
-				progFilterDist: "Distance",
-				progFilterElev: "D+",
-				progFilterDur: "Durée",
-				chartDurLabel: "Durée (h)",
-				chartFtpLabel: "FTP (W)",
-				progFilterAvg: "Moyenne",
-				chartAvgLabel: "Moyenne (km/h)",
+                progFilterDist: "Distance",
+                progFilterElev: "D+",
+                progFilterDur: "Durée",
+                progFilterAvg: "Moyenne",
+                progPeriodAll: "Tout",
+                progResetZoom: "Reset",
+                chartDurLabel: "Durée (h)",
+                chartFtpLabel: "FTP (W)",
+                chartAvgLabel: "Moyenne (km/h)",
                 recordsSummaryTitle: "Synthèse des Records",
                 autoRecordsBadge: "Détection auto + manuel",
                 autoRecKm: "Record Distance",
@@ -1080,7 +1145,7 @@
                 menuSupport: "Support the Developer",
                 menuContact: "Contact",
                 aboutTitle: "About My Bike Stats",
-                aboutIntro: "My Bike Stats is a personal dashboard designed to track, analyze, and compare your cycling rides (MTB, Gravel, and Road) independently.",
+                aboutIntro: "My Bike Stats is a personal dashboard designed to track, analyze, and compare your cycling rides (MTB, Gravel, Road, Virtual, and E-Bike) independently.",
                 aboutFeaturesTitle: "Key Features",
                 aboutFeat1: "Automatic difficulty score calculation taking into account distance, elevation gain (D+), average speed, bike type, and weather/terrain conditions.",
                 aboutFeat2: "Automatic and manual personal records detection with chronological progression tracking.",
@@ -1126,13 +1191,15 @@
                 chartDiffTitle: "Difficulty Breakdown",
                 chartActTitle: "Activity Breakdown",
                 chartProgTitle: "Progression",
-				progFilterDist: "Distance",
-				progFilterElev: "D+",
-				progFilterDur: "Duration",
-				chartDurLabel: "Duration (h)",
-				chartFtpLabel: "FTP (W)",
-				progFilterAvg: "Avg Speed",
-				chartAvgLabel: "Avg Speed (km/h)",				
+                progFilterDist: "Distance",
+                progFilterElev: "D+",
+                progFilterDur: "Duration",
+                progFilterAvg: "Avg Speed",
+                progPeriodAll: "All",
+                progResetZoom: "Reset",
+                chartDurLabel: "Duration (h)",
+                chartFtpLabel: "FTP (W)",
+                chartAvgLabel: "Avg Speed (km/h)",
                 recordsSummaryTitle: "Records Summary",
                 autoRecordsBadge: "Auto + manual detection",
                 autoRecKm: "Distance Record",
@@ -1277,7 +1344,9 @@
         const defaultSettings = {
             VTT: { moyRef: 15, coef: 1.6 },
             Gravel: { moyRef: 20, coef: 1.3 },
-            Route: { moyRef: 22, coef: 1.0 }
+            Route: { moyRef: 22, coef: 1.0 },
+            Virtuel: { moyRef: 22, coef: 1.0 },
+            VAE: { moyRef: 25, coef: 0.5 }
         };
 
         // Preloaded Demo Data
@@ -1529,31 +1598,38 @@
             if (chartDifficultyObj) {
                 chartDifficultyObj.data.labels = t.chartDiffLabels;
             }
-            if (chartHistoryObj) {
-                chartHistoryObj.data.datasets[0].label = t.chartDistLabel;
-                chartHistoryObj.data.datasets[1].label = t.chartElevLabel;
-            }
 
             updateRecordsSection();
             applyFilters();
         }
 
-		window.onload = function() {
-			loadSettings();
-			loadRides();
-			populateYearFilter();
-			initCharts();
-			updateRecordsSection();
-			applyFilters();
-			setLanguage(currentLang);
-		};
+        window.onload = function() {
+            loadSettings();
+            loadRides();
+            populateYearFilter();
+            initCharts();
+            updateRecordsSection();
+            applyFilters();
+            setLanguage(currentLang);
+        };
 
         function loadSettings() {
             const stored = localStorage.getItem(STORAGE_SETTINGS);
             if (stored) {
-                try { settings = JSON.parse(stored); } catch (e) { settings = defaultSettings; }
+                try {
+                    const parsed = JSON.parse(stored);
+                    settings = {
+                        VTT: { ...defaultSettings.VTT, ...(parsed.VTT || {}) },
+                        Gravel: { ...defaultSettings.Gravel, ...(parsed.Gravel || {}) },
+                        Route: { ...defaultSettings.Route, ...(parsed.Route || {}) },
+                        Virtuel: { ...defaultSettings.Virtuel, ...(parsed.Virtuel || {}) },
+                        VAE: { ...defaultSettings.VAE, ...(parsed.VAE || {}) }
+                    };
+                } catch (e) {
+                    settings = JSON.parse(JSON.stringify(defaultSettings));
+                }
             } else {
-                settings = defaultSettings;
+                settings = JSON.parse(JSON.stringify(defaultSettings));
                 localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
             }
             populateSettingsFields();
@@ -1566,6 +1642,10 @@
             document.getElementById('cfgGravelCoef').value = settings.Gravel.coef;
             document.getElementById('cfgRouteMoy').value = settings.Route.moyRef;
             document.getElementById('cfgRouteCoef').value = settings.Route.coef;
+            document.getElementById('cfgVirtuelMoy').value = settings.Virtuel.moyRef;
+            document.getElementById('cfgVirtuelCoef').value = settings.Virtuel.coef;
+            document.getElementById('cfgVaeMoy').value = settings.VAE.moyRef;
+            document.getElementById('cfgVaeCoef').value = settings.VAE.coef;
         }
 
         function saveSettings(e) {
@@ -1579,6 +1659,12 @@
             settings.Route.moyRef = parseFloat(document.getElementById('cfgRouteMoy').value) || 22;
             settings.Route.coef = parseFloat(document.getElementById('cfgRouteCoef').value) || 1.0;
 
+            settings.Virtuel.moyRef = parseFloat(document.getElementById('cfgVirtuelMoy').value) || 22;
+            settings.Virtuel.coef = parseFloat(document.getElementById('cfgVirtuelCoef').value) || 1.0;
+
+            settings.VAE.moyRef = parseFloat(document.getElementById('cfgVaeMoy').value) || 25;
+            settings.VAE.coef = parseFloat(document.getElementById('cfgVaeCoef').value) || 0.5;
+
             localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
             closeModal('settingsModal');
             updateRecordsSection();
@@ -1590,72 +1676,68 @@
             populateSettingsFields();
         }
 
-		function getRideSignature(ride) {
-			if (ride && ride.id !== undefined && ride.id !== null) {
-				return String(ride.id);
-			}
-			return [
-				ride?.date ?? "",
-				ride?.time ?? ride?.startTime ?? "",
-				ride?.distance ?? "",
-				ride?.title ?? ride?.name ?? ""
-			].join("|");
-		}
+        function getRideSignature(ride) {
+            if (ride && ride.id !== undefined && ride.id !== null) {
+                return String(ride.id);
+            }
+            return [
+                ride?.date ?? "",
+                ride?.time ?? ride?.startTime ?? "",
+                ride?.distance ?? "",
+                ride?.title ?? ride?.name ?? ""
+            ].join("|");
+        }
 
-		function deduplicateRides(list) {
-			if (!Array.isArray(list)) return [];
-			const seen = new Set();
-			return list.filter((ride) => {
-				const key = getRideSignature(ride);
-				if (seen.has(key)) return false;
-				seen.add(key);
-				return true;
-			});
-		}
+        function deduplicateRides(list) {
+            if (!Array.isArray(list)) return [];
+            const seen = new Set();
+            return list.filter((ride) => {
+                const key = getRideSignature(ride);
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+        }
 
-		function loadRides() {
-			const stored = localStorage.getItem(STORAGE_RIDES);
-			if (stored) {
-				try {
-					const parsed = JSON.parse(stored);
-					rides = Array.isArray(parsed) ? deduplicateRides(parsed) : deduplicateRides(initialRides);
-				} catch (e) {
-					rides = deduplicateRides(initialRides);
-				}
-			} else {
-				rides = deduplicateRides(initialRides);
-				localStorage.setItem(STORAGE_RIDES, JSON.stringify(rides));
-			}
-		}
-
-		function saveRidesToStorage() {
-			rides = deduplicateRides(rides);
-			localStorage.setItem(STORAGE_RIDES, JSON.stringify(rides));
-		}
+        function loadRides() {
+            const stored = localStorage.getItem(STORAGE_RIDES);
+            if (stored) {
+                try {
+                    const parsed = JSON.parse(stored);
+                    rides = Array.isArray(parsed) ? deduplicateRides(parsed) : deduplicateRides(initialRides);
+                } catch (e) {
+                    rides = deduplicateRides(initialRides);
+                }
+            } else {
+                rides = deduplicateRides(initialRides);
+                localStorage.setItem(STORAGE_RIDES, JSON.stringify(rides));
+            }
+        }
 
         function saveRidesToStorage() {
+            rides = deduplicateRides(rides);
             localStorage.setItem(STORAGE_RIDES, JSON.stringify(rides));
         }
-		
-		function addImportedRides(newRides) {
-			const existingKeys = new Set(rides.map(getRideSignature));
-			let addedCount = 0;
 
-			for (const ride of newRides) {
-				const key = getRideSignature(ride);
-				if (!existingKeys.has(key)) {
-					existingKeys.add(key);
-					rides.push(ride);
-					addedCount++;
-				}
-			}
+        function addImportedRides(newRides) {
+            const existingKeys = new Set(rides.map(getRideSignature));
+            let addedCount = 0;
 
-			if (addedCount > 0) {
-				saveRidesToStorage();
-			}
-			return addedCount;
-		}
-		
+            for (const ride of newRides) {
+                const key = getRideSignature(ride);
+                if (!existingKeys.has(key)) {
+                    existingKeys.add(key);
+                    rides.push(ride);
+                    addedCount++;
+                }
+            }
+
+            if (addedCount > 0) {
+                saveRidesToStorage();
+            }
+            return addedCount;
+        }
+
         function populateYearFilter() {
             const t = i18n[currentLang];
             const filterYear = document.getElementById('filterYear');
@@ -1877,6 +1959,8 @@
                 case 'VTT': return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
                 case 'Gravel': return 'bg-amber-500/10 text-amber-400 border border-amber-500/30';
                 case 'Route': return 'bg-blue-500/10 text-blue-400 border border-blue-500/30';
+                case 'Virtuel': return 'bg-purple-500/10 text-purple-400 border border-purple-500/30';
+                case 'VAE': return 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30';
                 default: return 'bg-slate-800 text-slate-300';
             }
         }
@@ -2004,46 +2088,98 @@
             chartRecordsEvoObj.update();
         }
 
-        // Charts Logic
-		// État des séries actives par défaut (Distance et D+ sélectionnés au démarrage)
-		const activeProgressionMetrics = {
-			distance: true,
-			elevation: true,
-			duration: false,
-			ftp: false,
-			avgSpeed: false
-		};
+        // ==========================================
+        // CHARTS & FILTRES PROGRESSION + ZOOM MOBILE
+        // ==========================================
+        const activeProgressionMetrics = {
+            distance: true,
+            elevation: true,
+            duration: false,
+            ftp: false,
+            avgSpeed: false
+        };
 
-		// Styles actif / inactif pour chaque bouton filtre
-		const PROG_FILTER_STYLES = {
-			distance: ['bg-orange-500/20', 'border-orange-500', 'text-orange-300'],
-			elevation: ['bg-sky-500/20', 'border-sky-500', 'text-sky-300'],
-			duration: ['bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300'],
-			ftp: ['bg-purple-500/20', 'border-purple-500', 'text-purple-300'],
-			avgSpeed: ['bg-amber-500/20', 'border-amber-500', 'text-amber-300']
-		};
-		const PROG_INACTIVE_STYLES = ['bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:text-slate-200'];
+        const PROG_FILTER_STYLES = {
+            distance: ['bg-orange-500/20', 'border-orange-500', 'text-orange-300'],
+            elevation: ['bg-sky-500/20', 'border-sky-500', 'text-sky-300'],
+            duration: ['bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300'],
+            ftp: ['bg-purple-500/20', 'border-purple-500', 'text-purple-300'],
+            avgSpeed: ['bg-amber-500/20', 'border-amber-500', 'text-amber-300']
+        };
+        const PROG_INACTIVE_STYLES = ['bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:text-slate-200'];
 
-		function toggleProgressionMetric(metric) {
-			const activeCount = Object.values(activeProgressionMetrics).filter(Boolean).length;
-			// Empêche de tout désélectionner : il reste toujours au moins 1 filtre actif
-			if (activeProgressionMetrics[metric] && activeCount === 1) return;
+        let progressionPeriod = 'ALL'; // '1M', '3M', '6M', '1Y', 'ALL'
 
-			activeProgressionMetrics[metric] = !activeProgressionMetrics[metric];
+        const PROG_PERIOD_ACTIVE = ['bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300'];
+        const PROG_PERIOD_INACTIVE = ['bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:text-slate-200'];
 
-			const btn = document.querySelector(`.prog-filter-btn[data-metric="${metric}"]`);
-			if (btn) {
-				if (activeProgressionMetrics[metric]) {
-					btn.classList.remove(...PROG_INACTIVE_STYLES);
-					btn.classList.add(...PROG_FILTER_STYLES[metric]);
-				} else {
-					btn.classList.remove(...PROG_FILTER_STYLES[metric]);
-					btn.classList.add(...PROG_INACTIVE_STYLES);
-				}
-			}
+        function toggleProgressionMetric(metric) {
+            const activeCount = Object.values(activeProgressionMetrics).filter(Boolean).length;
+            if (activeProgressionMetrics[metric] && activeCount === 1) return;
 
-			updateCharts(getFilteredRides());
-		}
+            activeProgressionMetrics[metric] = !activeProgressionMetrics[metric];
+
+            const btn = document.querySelector(`.prog-filter-btn[data-metric="${metric}"]`);
+            if (btn) {
+                if (activeProgressionMetrics[metric]) {
+                    btn.classList.remove(...PROG_INACTIVE_STYLES);
+                    btn.classList.add(...PROG_FILTER_STYLES[metric]);
+                } else {
+                    btn.classList.remove(...PROG_FILTER_STYLES[metric]);
+                    btn.classList.add(...PROG_INACTIVE_STYLES);
+                }
+            }
+
+            updateCharts(getFilteredRides());
+        }
+
+        function setProgressionPeriod(period) {
+            progressionPeriod = period;
+
+            document.querySelectorAll('.prog-period-btn').forEach(btn => {
+                const isActive = btn.dataset.period === period;
+                btn.classList.remove(...PROG_PERIOD_ACTIVE, ...PROG_PERIOD_INACTIVE);
+                btn.classList.add(...(isActive ? PROG_PERIOD_ACTIVE : PROG_PERIOD_INACTIVE));
+            });
+
+            if (chartHistoryObj && typeof chartHistoryObj.resetZoom === 'function') {
+                chartHistoryObj.resetZoom();
+            }
+            updateCharts(getFilteredRides());
+        }
+
+        function resetProgressionZoom() {
+            if (chartHistoryObj && typeof chartHistoryObj.resetZoom === 'function') {
+                chartHistoryObj.resetZoom();
+            }
+        }
+
+        function filterRidesByProgressionPeriod(ridesList) {
+            if (progressionPeriod === 'ALL' || !Array.isArray(ridesList) || ridesList.length === 0) {
+                return ridesList;
+            }
+
+            const timestamps = ridesList
+                .map(r => parseFlexibleDate(r.date).getTime())
+                .filter(t => t > 0);
+
+            if (timestamps.length === 0) return ridesList;
+
+            const maxDate = new Date(Math.max(...timestamps));
+            const cutoff = new Date(maxDate.getTime());
+
+            if (progressionPeriod === '1M') cutoff.setMonth(cutoff.getMonth() - 1);
+            else if (progressionPeriod === '3M') cutoff.setMonth(cutoff.getMonth() - 3);
+            else if (progressionPeriod === '6M') cutoff.setMonth(cutoff.getMonth() - 6);
+            else if (progressionPeriod === '1Y') cutoff.setFullYear(cutoff.getFullYear() - 1);
+
+            const cutoffTime = cutoff.getTime();
+            return ridesList.filter(r => {
+                const t = parseFlexibleDate(r.date).getTime();
+                return t === 0 || t >= cutoffTime;
+            });
+        }
+
         function initCharts() {
             Chart.defaults.color = '#94a3b8';
             Chart.defaults.font.family = 'Inter';
@@ -2070,10 +2206,10 @@
             chartActivityObj = new Chart(ctxAct, {
                 type: 'doughnut',
                 data: {
-                    labels: ['VTT', 'Gravel', 'Route'],
+                    labels: ['VTT', 'Gravel', 'Route', 'Virtuel', 'VAE'],
                     datasets: [{
-                        data: [0, 0, 0],
-                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6'],
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: ['#10b981', '#f59e0b', '#3b82f6', '#a855f7', '#06b6d4'],
                         borderWidth: 0
                     }]
                 },
@@ -2084,57 +2220,72 @@
                 }
             });
 
-			const ctxHist = document.getElementById('chartHistory').getContext('2d');
-			chartHistoryObj = new Chart(ctxHist, {
-				type: 'bar',
-				data: { labels: [], datasets: [] },
-				options: {
-					responsive: true,
-					maintainAspectRatio: false,
-					interaction: { mode: 'index', intersect: false },
-					scales: {
-						x: { grid: { display: false } },
-						yDist: {
-							type: 'linear',
-							position: 'left',
-							display: true,
-							grid: { color: 'rgba(255,255,255,0.05)' },
-							ticks: { color: '#fb923c' }
-						},
-						yElev: {
-							type: 'linear',
-							position: 'right',
-							display: true,
-							grid: { display: false },
-							ticks: { color: '#38bdf8' }
-						},
-						yDur: {
-							type: 'linear',
-							position: 'left',
-							display: false,
-							grid: { display: false },
-							ticks: { color: '#34d399' }
-						},
-						yFtp: {
-							type: 'linear',
-							position: 'right',
-							display: false,
-							grid: { display: false },
-							ticks: { color: '#c084fc' }
-						},
-						yAvg: {
-							type: 'linear',
-							position: 'right',
-							display: false,
-							grid: { display: false },
-							ticks: { color: '#fbbf24' }
-						}
-					},
-					plugins: {
-						legend: { position: 'top', labels: { boxWidth: 10, padding: 10 } }
-					}
-				}
-			});
+            const ctxHist = document.getElementById('chartHistory').getContext('2d');
+            chartHistoryObj = new Chart(ctxHist, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { grid: { display: false } },
+                        yDist: {
+                            type: 'linear',
+                            position: 'left',
+                            display: true,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#fb923c' }
+                        },
+                        yElev: {
+                            type: 'linear',
+                            position: 'right',
+                            display: true,
+                            grid: { display: false },
+                            ticks: { color: '#38bdf8' }
+                        },
+                        yDur: {
+                            type: 'linear',
+                            position: 'left',
+                            display: false,
+                            grid: { display: false },
+                            ticks: { color: '#34d399' }
+                        },
+                        yFtp: {
+                            type: 'linear',
+                            position: 'right',
+                            display: false,
+                            grid: { display: false },
+                            ticks: { color: '#c084fc' }
+                        },
+                        yAvg: {
+                            type: 'linear',
+                            position: 'right',
+                            display: false,
+                            grid: { display: false },
+                            ticks: { color: '#fbbf24' }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, padding: 10 } },
+                        zoom: {
+                            pan: {
+                                enabled: true,
+                                mode: 'x',
+                                modifierKey: null
+                            },
+                            zoom: {
+                                wheel: { enabled: true },
+                                pinch: { enabled: true },
+                                mode: 'x'
+                            },
+                            limits: {
+                                x: { minRange: 5 }
+                            }
+                        }
+                    }
+                }
+            });
 
             const ctxRec = document.getElementById('chartRecordsEvo').getContext('2d');
             chartRecordsEvoObj = new Chart(ctxRec, {
@@ -2173,10 +2324,10 @@
             });
         }
 
-function updateCharts(list) {
+        function updateCharts(list) {
             const t = i18n[currentLang];
             let countsDiff = [0, 0, 0, 0];
-            let countsAct = { 'VTT': 0, 'Gravel': 0, 'Route': 0 };
+            let countsAct = { 'VTT': 0, 'Gravel': 0, 'Route': 0, 'Virtuel': 0, 'VAE': 0 };
 
             list.forEach(r => {
                 const calc = computeRideCalculatedData(r);
@@ -2193,12 +2344,14 @@ function updateCharts(list) {
             chartDifficultyObj.data.datasets[0].data = countsDiff;
             chartDifficultyObj.update();
 
-            chartActivityObj.data.datasets[0].data = [countsAct['VTT'], countsAct['Gravel'], countsAct['Route']];
+            chartActivityObj.data.datasets[0].data = [countsAct['VTT'], countsAct['Gravel'], countsAct['Route'], countsAct['Virtuel'], countsAct['VAE']];
             chartActivityObj.update();
 
-            // Affiche toutes les sorties de la période filtrée selon les filtres actifs du graphe "Progression"
             const sortedAsc = [...list].sort((a, b) => parseFlexibleDate(a.date) - parseFlexibleDate(b.date));
-            chartHistoryObj.data.labels = sortedAsc.map(r => {
+            const periodRides = filterRidesByProgressionPeriod(sortedAsc);
+            const pointR = periodRides.length > 45 ? 2 : periodRides.length > 20 ? 3 : 4;
+
+            chartHistoryObj.data.labels = periodRides.map(r => {
                 const d = parseFlexibleDate(r.date);
                 return d.getTime() === 0 ? r.date : `${d.getDate()}/${d.getMonth() + 1}`;
             });
@@ -2209,7 +2362,7 @@ function updateCharts(list) {
                 datasets.push({
                     type: 'bar',
                     label: t.chartDistLabel,
-                    data: sortedAsc.map(r => parseFloat(r.distance) || 0),
+                    data: periodRides.map(r => parseFloat(r.distance) || 0),
                     backgroundColor: '#f97316',
                     borderRadius: 6,
                     yAxisID: 'yDist'
@@ -2220,7 +2373,7 @@ function updateCharts(list) {
                 datasets.push({
                     type: 'bar',
                     label: t.chartElevLabel,
-                    data: sortedAsc.map(r => parseInt(r.elevation, 10) || 0),
+                    data: periodRides.map(r => parseInt(r.elevation, 10) || 0),
                     backgroundColor: '#38bdf8',
                     borderRadius: 6,
                     yAxisID: 'yElev'
@@ -2231,11 +2384,11 @@ function updateCharts(list) {
                 datasets.push({
                     type: 'line',
                     label: t.chartDurLabel,
-                    data: sortedAsc.map(r => Math.round(durationToHours(r.duration) * 100) / 100),
+                    data: periodRides.map(r => Math.round(durationToHours(r.duration) * 100) / 100),
                     borderColor: '#10b981',
                     backgroundColor: 'rgba(16, 185, 129, 0.15)',
                     borderWidth: 2.5,
-                    pointRadius: 4,
+                    pointRadius: pointR,
                     tension: 0.25,
                     yAxisID: 'yDur'
                 });
@@ -2245,7 +2398,7 @@ function updateCharts(list) {
                 datasets.push({
                     type: 'line',
                     label: t.chartFtpLabel,
-                    data: sortedAsc.map(r => {
+                    data: periodRides.map(r => {
                         const val = parseFloat(r.ftp);
                         return isNaN(val) || val <= 0 ? null : val;
                     }),
@@ -2253,7 +2406,7 @@ function updateCharts(list) {
                     borderColor: '#a855f7',
                     backgroundColor: 'rgba(168, 85, 247, 0.15)',
                     borderWidth: 2.5,
-                    pointRadius: 4,
+                    pointRadius: pointR,
                     tension: 0.25,
                     yAxisID: 'yFtp'
                 });
@@ -2263,11 +2416,11 @@ function updateCharts(list) {
                 datasets.push({
                     type: 'line',
                     label: t.chartAvgLabel,
-                    data: sortedAsc.map(r => computeRideCalculatedData(r).avgSpeed),
+                    data: periodRides.map(r => computeRideCalculatedData(r).avgSpeed),
                     borderColor: '#fbbf24',
                     backgroundColor: 'rgba(251, 191, 36, 0.15)',
                     borderWidth: 2.5,
-                    pointRadius: 4,
+                    pointRadius: pointR,
                     tension: 0.25,
                     yAxisID: 'yAvg'
                 });
@@ -2300,6 +2453,7 @@ function updateCharts(list) {
                 document.getElementById('rideForm').reset();
                 document.getElementById('rideId').value = '';
                 document.getElementById('inputDate').value = getTodayFormatted();
+                document.getElementById('inputItemp').value = 'Moyen 12-19';
                 document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-orange-500"></i> <span>${t.modalNewTitle}</span>`;
             }
             document.getElementById(id).classList.remove('hidden');
@@ -2437,54 +2591,54 @@ function updateCharts(list) {
         }
 
         // ==========================================
-        // STRUCTURE HARMONISÉE IMPORT / EXPORT (16 COLONNES DANS LE MÊME ORDRE)
+        // STRUCTURE HARMONISÉE IMPORT / EXPORT
         // ==========================================
-		const RIDE_EXPORT_HEADERS = [
-			"ID",
-			"Date",
-			"Activité",
-			"Lieu",
-			"Distance_km",
-			"Dplus_m",
-			"Duree",
-			"FTP_W",
-			"Records_Manuel",
-			"Records_Tous",
-			"Parcours",
-			"Meteo",
-			"IT",
-			"IC",
-			"Itemp",
-			"IP",
-			"Difficulte"
-		];
+        const RIDE_EXPORT_HEADERS = [
+            "ID",
+            "Date",
+            "Activité",
+            "Lieu",
+            "Distance_km",
+            "Dplus_m",
+            "Duree",
+            "FTP_W",
+            "Records_Manuel",
+            "Records_Tous",
+            "Parcours",
+            "Meteo",
+            "IT",
+            "IC",
+            "Itemp",
+            "IP",
+            "Difficulte"
+        ];
 
-		function buildRideExportRow(r) {
-			const calc = typeof computeRideCalculatedData === "function" ? computeRideCalculatedData(r) : null;
-			const difficultyValue = calc && typeof calc.difficulty === "number" && !Number.isNaN(calc.difficulty)
-				? Math.round(calc.difficulty * 10) / 10
-				: "";
+        function buildRideExportRow(r) {
+            const calc = typeof computeRideCalculatedData === "function" ? computeRideCalculatedData(r) : null;
+            const difficultyValue = calc && typeof calc.difficulty === "number" && !Number.isNaN(calc.difficulty)
+                ? Math.round(calc.difficulty * 10) / 10
+                : "";
 
-			return {
-				ID: String(r.id ?? ''),
-				Date: String(r.date ?? ''),
-				"Activité": String(r.activity || ''),
-				Lieu: String(r.location || ''),
-				Distance_km: parseFloat(r.distance) || 0,
-				Dplus_m: parseInt(r.elevation, 10) || 0,
-				Duree: String(r.duration || ''),
-				FTP_W: String(r.ftp ?? ''),
-				Records_Manuel: String(r.records ?? ''),
-				Records_Tous: getEffectiveRecordsText(r),
-				Parcours: String(r.route || ''),
-				Meteo: String(r.conditions || ''),
-				IT: String(r.it || 'Sec'),
-				IC: normalizeICValue(r.ic),
-				Itemp: String(r.itemp || 'Moyen 12-19'),
-				IP: String(r.ip || 'Pas de pluie'),
-				Difficulte: difficultyValue
-			};
-		}
+            return {
+                ID: String(r.id ?? ''),
+                Date: String(r.date ?? ''),
+                "Activité": String(r.activity || ''),
+                Lieu: String(r.location || ''),
+                Distance_km: parseFloat(r.distance) || 0,
+                Dplus_m: parseInt(r.elevation, 10) || 0,
+                Duree: String(r.duration || ''),
+                FTP_W: String(r.ftp ?? ''),
+                Records_Manuel: String(r.records ?? ''),
+                Records_Tous: getEffectiveRecordsText(r),
+                Parcours: String(r.route || ''),
+                Meteo: String(r.conditions || ''),
+                IT: String(r.it || 'Sec'),
+                IC: normalizeICValue(r.ic),
+                Itemp: String(r.itemp || 'Moyen 12-19'),
+                IP: String(r.ip || 'Pas de pluie'),
+                Difficulte: difficultyValue
+            };
+        }
 
         function formatExcelDateIfNeeded(rawDate) {
             if (rawDate === null || rawDate === undefined || rawDate === '') return getTodayFormatted();
@@ -2545,7 +2699,7 @@ function updateCharts(list) {
                 : (Date.now().toString() + Math.random().toString(36).substr(2, 4));
 
             const rawActivity = String(row["Activité"] ?? row.Activite ?? row.activity ?? 'VTT').trim();
-            const activity = ['VTT', 'Gravel', 'Route'].includes(rawActivity) ? rawActivity : (rawActivity || 'VTT');
+            const activity = ['VTT', 'Gravel', 'Route', 'Virtuel', 'VAE'].includes(rawActivity) ? rawActivity : (rawActivity || 'VTT');
 
             return {
                 id,
@@ -2623,76 +2777,77 @@ function updateCharts(list) {
         }
 
         // ==========================================
-        // FONCTION IMPORT (CSV, XLSX, JSON) - MÊME STRUCTURE & MÊME ORDRE QUE L'EXPORT
+        // FONCTION IMPORT (CSV, XLSX, JSON)
         // ==========================================
         function importData(event) {
-			const t = i18n[currentLang];
-			const file = event.target.files[0];
-			if (!file) return;
+            const t = i18n[currentLang];
+            const file = event.target.files[0];
+            if (!file) return;
 
-			const reader = new FileReader();
-			const fileName = file.name.toLowerCase();
+            const reader = new FileReader();
+            const fileName = file.name.toLowerCase();
 
-			reader.onload = function(e) {
-				try {
-					let importedRows = [];
+            reader.onload = function(e) {
+                try {
+                    let importedRows = [];
 
-					if (fileName.endsWith('.json')) {
-						const parsed = JSON.parse(e.target.result);
-						importedRows = Array.isArray(parsed) ? parsed : [];
-					} else {
-						const data = new Uint8Array(e.target.result);
-						const workbook = XLSX.read(data, { type: 'array' });
-						const firstSheetName = workbook.SheetNames[0];
-						const worksheet = workbook.Sheets[firstSheetName];
+                    if (fileName.endsWith('.json')) {
+                        const parsed = JSON.parse(e.target.result);
+                        importedRows = Array.isArray(parsed) ? parsed : [];
+                    } else {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
 
-						const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' })
-							.filter(row => Array.isArray(row) && row.some(cell => String(cell).trim() !== ''));
+                        const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' })
+                            .filter(row => Array.isArray(row) && row.some(cell => String(cell).trim() !== ''));
 
-						if (rawMatrix.length > 0) {
-							const firstRow = rawMatrix[0].map(c => String(c).trim());
-							const hasHeaderRow = firstRow.includes('ID') || firstRow.includes('Date') || firstRow.includes('id') || firstRow.includes('date');
+                        if (rawMatrix.length > 0) {
+                            const firstRow = rawMatrix[0].map(c => String(c).trim());
+                            const hasHeaderRow = firstRow.includes('ID') || firstRow.includes('Date') || firstRow.includes('id') || firstRow.includes('date');
 
-							if (hasHeaderRow) {
-								importedRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-							} else {
-								importedRows = rawMatrix;
-							}
-						}
-					}
+                            if (hasHeaderRow) {
+                                importedRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+                            } else {
+                                importedRows = rawMatrix;
+                            }
+                        }
+                    }
 
-					if (!Array.isArray(importedRows) || importedRows.length === 0) {
-						alert(t.alertImportEmpty);
-						return;
-					}
+                    if (!Array.isArray(importedRows) || importedRows.length === 0) {
+                        alert(t.alertImportEmpty);
+                        return;
+                    }
 
-					const parsedRides = importedRows
-						.map(item => parseRideFromOrderedRow(item))
-						.filter(Boolean);
+                    const parsedRides = importedRows
+                        .map(item => parseRideFromOrderedRow(item))
+                        .filter(Boolean);
 
-					const addedCount = addImportedRides(parsedRides);
+                    const addedCount = addImportedRides(parsedRides);
 
-					if (addedCount > 0) {
-						populateYearFilter();
-						updateRecordsSection();
-						applyFilters();
-					}
+                    if (addedCount > 0) {
+                        populateYearFilter();
+                        updateRecordsSection();
+                        applyFilters();
+                    }
 
-					alert(`${addedCount} ${t.alertImportSuccess}`);
-					event.target.value = '';
+                    alert(`${addedCount} ${t.alertImportSuccess}`);
 
-				} catch (err) {
-					console.error(err);
-					alert(t.alertImportError);
-				}
-			};
+                } catch (err) {
+                    console.error(err);
+                    alert(t.alertImportError);
+                } finally {
+                    event.target.value = '';
+                }
+            };
 
-			if (fileName.endsWith('.json')) {
-				reader.readAsText(file);
-			} else {
-				reader.readAsArrayBuffer(file);
-			}
-		}
+            if (fileName.endsWith('.json')) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+        }
     </script>
 </body>
 </html>
