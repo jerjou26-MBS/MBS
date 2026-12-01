@@ -842,72 +842,73 @@
         </div>
     </div>
 
-    <!-- Modal : À propos -->
-    <div id="aboutModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative my-auto max-h-full overflow-y-auto">
-            <button onclick="closeModal('aboutModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
-                <i class="fa-solid fa-xmark text-xl"></i>
-            </button>
+	<!-- Modal : À propos -->
+	<div id="aboutModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
+		<div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative my-auto max-h-full overflow-y-auto">
+			<button onclick="closeModal('aboutModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
+				<i class="fa-solid fa-xmark text-xl"></i>
+			</button>
 
-            <div class="flex items-center space-x-3 mb-4">
-                <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
-                    <i class="fa-solid fa-bicycle text-lg"></i>
-                </div>
-                <div>
-                    <h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
-                    <p class="text-xs text-slate-400 font-mono">Version 1.0 &bull; &copy; 2026 MBS46</p>
-                </div>
-            </div>
+			<div class="flex items-center space-x-3 mb-4">
+				<div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
+					<i class="fa-solid fa-bicycle text-lg"></i>
+				</div>
+				<div>
+					<h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
+					<p class="text-xs text-slate-400 font-mono">Version 1.0 &bull; &copy; 2026 MBS46</p>
+				</div>
+			</div>
 
-            <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
-                <p data-i18n="aboutIntro">
-                    My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.
-                </p>
+			<div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+				<p data-i18n="aboutIntro">
+					My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.
+				</p>
 
-                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-orange-400" data-i18n="aboutFeaturesTitle">Fonctionnalités clés</h3>
-                    <ul class="space-y-1.5 text-xs text-slate-300">
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
-                            <span data-i18n="aboutFeat1">Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
-                            <span data-i18n="aboutFeat2">Détection automatique et manuelle des records personnels avec suivi de leur évolution chronologique.</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
-                            <span data-i18n="aboutFeat3">Stockage 100 % local sur votre appareil avec import et export complet aux formats CSV, Excel (.xlsx) et JSON.</span>
-                        </li>
-                    </ul>
-                </div>
+				<div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2">
+					<h3 class="text-xs font-semibold uppercase tracking-wider text-orange-400" data-i18n="aboutFeaturesTitle">Fonctionnalités clés</h3>
+					<ul class="space-y-1.5 text-xs text-slate-300">
+						<li class="flex items-start gap-2">
+							<i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
+							<span data-i18n="aboutFeat1">Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.</span>
+						</li>
+						<li class="flex items-start gap-2">
+							<i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
+							<span data-i18n="aboutFeat2">Détection automatique et manuelle des records personnels avec suivi de leur évolution chronologique.</span>
+						</li>
+						<li class="flex items-start gap-2">
+							<i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
+							<span data-i18n="aboutFeat3">Stockage 100 % local sur votre appareil avec import et export complet aux formats CSV et Excel (.xlsx).</span>
+						</li>
+					</ul>
+				</div>
 
-                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-orange-400" data-i18n="aboutImportTitle">Comment Importer des sorties ?</h3>
-                    <p class="text-xs text-slate-300" data-i18n="aboutImportIntro">
-                        Cette procédure permet de récupérer le modèle pour pouvoir importer une liste de sorties :
-                    </p>
-                    <ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">
-                        <li>
-                            <span data-i18n="aboutImportStep1Prefix">Pour Importer des sorties à partir d’un fichier, enregistrer d’abord une sortie manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center justify-center align-middle bg-orange-600 text-white w-5 h-5 rounded-md shadow-sm shadow-orange-600/30 opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-plus text-[10px]"></i></button><span data-i18n="aboutImportStep1Middle"> en haut à droite), renseigner les champs, puis cliquer sur </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-csv text-emerald-400"></i><span data-i18n="btnExportCsv">Export CSV</span></button><span data-i18n="aboutImportStep1Or"> ou </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-excel text-emerald-500"></i><span data-i18n="btnExportExcel">Export Excel</span></button><span data-i18n="aboutImportStep1Suffix">.</span>
-                        </li>
-                        <li data-i18n="aboutImportStep2">Dans le fichier exporté, remplacer les données par les vôtres (sans modifier les en-têtes de la 1ère ligne), puis enregistrer le fichier.</li>
-                        <li data-i18n="aboutImportStep3">Note : Attention, les dates doivent être au format Année/Mois/Jour (ex : 27 Novembre 2026 = 2026/11/27).</li>
-                        <li>
-                            <span data-i18n="aboutImportStep4Prefix">Dans l’app, supprimer la sortie créée manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-red-950/60 text-red-300 px-2 py-0.5 rounded-lg border border-red-800/60 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-trash-can"></i><span data-i18n="btnClearAll">Tout supprimer</span></button><span data-i18n="aboutImportStep4Suffix">).</span>
-                        </li>
-                        <li>
-                            <span data-i18n="aboutImportStep5Prefix">Vous pouvez maintenant Importer ce fichier qui contient vos données (",</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-import text-orange-400"></i><span data-i18n="btnImport">Importer</span></button><span data-i18n="aboutImportStep5Suffix">).</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+				<div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
+					<h3 class="text-xs font-semibold uppercase tracking-wider text-orange-400" data-i18n="aboutImportTitle">Comment Importer des sorties ?</h3>
+					<p class="text-xs text-slate-300" data-i18n="aboutImportIntro">
+						Cette procédure permet de récupérer le modèle pour pouvoir importer une liste de sorties :
+					</p>
+					<ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">
+						<li>
+							<span data-i18n="aboutImportStep1Prefix">Pour Importer des sorties à partir d’un fichier, enregistrer d’abord une sortie manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center justify-center align-middle bg-orange-600 text-white w-5 h-5 rounded-md shadow-sm shadow-orange-600/30 opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-plus text-[10px]"></i></button><span data-i18n="aboutImportStep1Middle"> en haut à droite), renseigner les champs, puis cliquer sur </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-csv text-emerald-400"></i><span data-i18n="btnExportCsv">Export CSV</span></button><span data-i18n="aboutImportStep1Or"> ou </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-excel text-emerald-500"></i><span data-i18n="btnExportExcel">Export Excel</span></button><span data-i18n="aboutImportStep1Suffix">.</span>
+						</li>
+						<li data-i18n="aboutImportStep2">Dans le fichier exporté, remplacer les données par les vôtres (sans modifier les en-têtes de la 1ère ligne), puis enregistrer le fichier.</li>
+						<li data-i18n="aboutImportStep3">Note : Attention, les dates doivent être au format Année/Mois/Jour (ex : 27 Novembre 2026 = 2026/11/27).</li>
+						<li>
+							<span data-i18n="aboutImportStep4Prefix">Dans l’app, supprimer la sortie créée manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center justify-center align-middle gap-1 bg-red-950/60 text-red-300 px-2 py-0.5 rounded-lg border border-red-800/60 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-trash-can"></i><span data-i18n="btnClearAll">Tout supprimer</span></button><span data-i18n="aboutImportStep4Suffix">).</span>
+						</li>
+						<li>
+							<span data-i18n="aboutImportStep5Prefix">Vous pouvez maintenant Importer ce fichier qui contient vos données (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-import text-orange-400"></i><span data-i18n="btnImport">Importer</span></button><span data-i18n="aboutImportStep5Suffix">).</span>
+						</li>
+					</ul>
+				</div>
+			</div>
 
-            <div class="flex justify-end pt-5 mt-5 border-t border-slate-800">
-                <button type="button" onclick="closeModal('aboutModal')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2 rounded-xl text-sm font-semibold border border-slate-700" data-i18n="btnClose">Fermer</button>
-            </div>
-        </div>
-    </div>
+			<div class="flex items-center justify-between pt-5 mt-5 border-t border-slate-800">
+				<p class="text-[11px] text-slate-500" data-i18n="aboutRights">&copy; 2026 MBS46 — Tous droits réservés.</p>
+				<button type="button" onclick="closeModal('aboutModal')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2 rounded-xl text-sm font-semibold border border-slate-700" data-i18n="btnClose">Fermer</button>
+			</div>
+		</div>
+	</div>
 
     <!-- Modal : Soutien au développeur -->
     <div id="supportModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
@@ -928,7 +929,7 @@
 
             <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
                 <p data-i18n="supportIntro">
-                    My Bike Stats est développé avec passion sur mon temps libre pour offrir aux cyclistes un outil simple, rapide, sans publicité et respectueux de vos données.
+                    My Bike Stats est développé avec passion sur mon temps libre pour offrir aux cyclistes un outil simple, rapide et respectueux de vos données.
                 </p>
 
                 <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
@@ -1006,12 +1007,13 @@
                 menuAbout: "À propos",
                 menuSupport: "Soutien au développeur",
                 menuContact: "Contact",
-                aboutTitle: "À propos de My Bike Stats",
+                aboutRights: "© 2026 MBS46 — Tous droits réservés.",
+				aboutTitle: "À propos de My Bike Stats",
                 aboutIntro: "My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.",
                 aboutFeaturesTitle: "Fonctionnalités clés",
                 aboutFeat1: "Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.",
                 aboutFeat2: "Détection automatique et manuelle des records personnels avec suivi de leur évolution chronologique.",
-                aboutFeat3: "Stockage 100 % local sur votre appareil avec import et export complet aux formats CSV, Excel (.xlsx) et JSON.",
+                aboutFeat3: "Stockage 100 % local sur votre appareil avec import et export complet aux formats CSV et Excel (.xlsx).",
                 aboutImportTitle: "Comment Importer des sorties ?",
                 aboutImportIntro: "Cette procédure permet de récupérer le modèle pour pouvoir importer une liste de sorties :",
                 aboutImportStep1Prefix: "Pour Importer des sorties à partir d’un fichier, enregistrer d’abord une sortie manuellement (",
@@ -1026,7 +1028,7 @@
                 aboutImportStep5Suffix: ").",
                 supportTitle: "Soutenir le développeur",
                 supportSubtitle: "Aidez à faire évoluer My Bike Stats",
-                supportIntro: "My Bike Stats est développé avec passion sur mon temps libre pour offrir aux cyclistes un outil simple, rapide, sans publicité et respectueux de vos données.",
+                supportIntro: "My Bike Stats est développé avec passion sur mon temps libre pour offrir aux cyclistes un outil simple, rapide et respectueux de vos données.",
                 supportWaysTitle: "Comment contribuer ?",
                 supportWay1: "Partagez l'application autour de vous avec vos partenaires de sortie et votre club vélo.",
                 supportWay2: "Proposez vos idées d'amélioration ou signalez d'éventuels bugs pour enrichir les prochaines versions.",
@@ -1144,12 +1146,13 @@
                 menuAbout: "About",
                 menuSupport: "Support the Developer",
                 menuContact: "Contact",
-                aboutTitle: "About My Bike Stats",
+                aboutRights: "© 2026 MBS46 — All rights reserved.",
+				aboutTitle: "About My Bike Stats",
                 aboutIntro: "My Bike Stats is a personal dashboard designed to track, analyze, and compare your cycling rides (MTB, Gravel, Road, Virtual, and E-Bike) independently.",
                 aboutFeaturesTitle: "Key Features",
                 aboutFeat1: "Automatic difficulty score calculation taking into account distance, elevation gain (D+), average speed, bike type, and weather/terrain conditions.",
                 aboutFeat2: "Automatic and manual personal records detection with chronological progression tracking.",
-                aboutFeat3: "100% local storage on your device with full import and export in CSV, Excel (.xlsx), and JSON formats.",
+                aboutFeat3: "100% local storage on your device with full import and export in CSV and Excel (.xlsx) formats.",
                 aboutImportTitle: "How to Import Rides?",
                 aboutImportIntro: "This procedure lets you get the template to import a list of rides:",
                 aboutImportStep1Prefix: "To import rides from a file, first log a ride manually (",
@@ -1164,7 +1167,7 @@
                 aboutImportStep5Suffix: ").",
                 supportTitle: "Support the Developer",
                 supportSubtitle: "Help My Bike Stats grow",
-                supportIntro: "My Bike Stats is passionately developed in my spare time to provide cyclists with a simple, fast, ad-free, and privacy-friendly tool.",
+                supportIntro: "My Bike Stats is passionately developed in my spare time to provide cyclists with a simple, fast, and privacy-friendly tool.",
                 supportWaysTitle: "How to contribute?",
                 supportWay1: "Share the app with your riding buddies and local cycling club.",
                 supportWay2: "Suggest new feature ideas or report bugs to help improve upcoming releases.",
