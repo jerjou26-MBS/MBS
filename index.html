@@ -64,8 +64,10 @@
         /* Zone de défilement principale respectant la barre de navigation du bas */
         #appScrollContainer {
             flex: 1;
+            min-height: 0;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
             padding-bottom: calc(2rem + var(--sab));
         }
 
@@ -75,6 +77,15 @@
             padding-bottom: max(1rem, var(--sab));
             padding-left: var(--sal);
             padding-right: var(--sar);
+        }
+
+        #chartDetailScroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding-bottom: calc(1.5rem + var(--sab));
         }
 
         /* Modales et Drawer respectant les zones sûres */
@@ -623,7 +634,7 @@
     <div id="chartDetailView" class="fixed inset-0 bg-slate-950 z-50 hidden flex flex-col">
         <!-- Barre supérieure de la page graphique -->
         <div class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shrink-0">
-            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
                 <button type="button" onclick="closeChartDetail()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
                     <i class="fa-solid fa-arrow-left text-orange-400"></i>
                     <span data-i18n="btnBack">Retour</span>
@@ -639,10 +650,10 @@
         </div>
 
         <!-- Contenu scrollable de la page graphique -->
-        <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
-            <div class="max-w-5xl mx-auto space-y-4">
+        <div id="chartDetailScroll" class="px-3 sm:px-6 py-3 sm:py-5">
+            <div class="max-w-5xl mx-auto space-y-3 sm:space-y-4">
                 <!-- Contrôles spécifiques (affichés uniquement pour la vue Progression) -->
-                <div id="detailProgressionControls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div id="detailProgressionControls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-2.5 sm:space-y-3">
                     <!-- Filtres multi-sélection -->
                     <div id="progSeriesFilters" class="flex flex-wrap gap-1.5">
                         <button type="button" data-metric="distance" onclick="toggleProgressionMetric('distance')"
@@ -700,14 +711,14 @@
                 </div>
 
                 <!-- Zone graphique agrandie -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
-                    <div class="relative h-[55dvh] min-h-[300px] max-h-[540px] w-full">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-6 shadow-xl">
+                    <div class="relative h-[46dvh] min-h-[210px] sm:h-[52dvh] sm:min-h-[300px] landscape:h-[44dvh] landscape:min-h-[190px] max-h-[540px] w-full">
                         <canvas id="detailChartCanvas"></canvas>
                     </div>
                 </div>
 
                 <!-- Récapitulatif chiffré sous le graphique agrandi -->
-                <div id="detailChartSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div id="detailChartSummary" class="grid grid-cols-4 gap-2 sm:gap-3">
                     <!-- Rempli dynamiquement -->
                 </div>
             </div>
@@ -989,7 +1000,7 @@
 							<span data-i18n="aboutImportStep4Prefix">Dans l’app, supprimer la sortie créée manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center justify-center align-middle gap-1 bg-red-950/60 text-red-300 px-2 py-0.5 rounded-lg border border-red-800/60 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-trash-can"></i><span data-i18n="btnClearAll">Tout supprimer</span></button><span data-i18n="aboutImportStep4Suffix">).</span>
 						</li>
 						<li>
-							<span data-i18n="aboutImportStep5Prefix">Vous pouvez maintenant Importer ce fichier qui contient vos données (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-import text-orange-400"></i><span data-i18n="btnImport">Importer</span></button><span data-i18n="aboutImportStep5Suffix">).</span>
+							<span data-i18n="aboutImportStep5Prefix">Vous pouvez maintenant Importer ce fichier qui contient vos données (", </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-import text-orange-400"></i><span data-i18n="btnImport">Importer</span></button><span data-i18n="aboutImportStep5Suffix">).</span>
 						</li>
 					</ul>
 				</div>
@@ -2565,6 +2576,9 @@
             const detailView = document.getElementById('chartDetailView');
             detailView.classList.remove('hidden');
 
+            const scrollEl = document.getElementById('chartDetailScroll');
+            if (scrollEl) scrollEl.scrollTop = 0;
+
             try {
                 history.pushState({ chartDetail: type }, '');
             } catch (e) {}
@@ -2632,7 +2646,7 @@
                         maintainAspectRatio: false,
                         cutout: '60%',
                         plugins: {
-                            legend: { position: 'bottom', labels: { boxWidth: 14, padding: 16, font: { size: 12 } } }
+                            legend: { position: 'bottom', labels: { boxWidth: 14, padding: 14, font: { size: 12 } } }
                         }
                     }
                 });
@@ -2640,14 +2654,14 @@
                 t.chartDiffLabels.forEach((lbl, idx) => {
                     const pct = list.length > 0 ? Math.round((countsDiff[idx] / list.length) * 100) : 0;
                     summaryEl.innerHTML += `
-                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                            <div class="flex items-center gap-2 text-xs text-slate-400">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${colors[idx]}"></span>
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-3 min-w-0">
+                            <div class="flex items-center gap-1.5 text-[10px] sm:text-xs text-slate-400 truncate">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${colors[idx]}"></span>
                                 <span class="truncate">${lbl}</span>
                             </div>
-                            <div class="mt-1.5 flex items-baseline justify-between">
-                                <span class="text-lg font-bold text-white">${countsDiff[idx]}</span>
-                                <span class="text-xs text-slate-400">${pct}%</span>
+                            <div class="mt-1 flex items-baseline justify-between gap-1">
+                                <span class="text-sm sm:text-lg font-bold text-white">${countsDiff[idx]}</span>
+                                <span class="text-[10px] sm:text-xs text-slate-400">${pct}%</span>
                             </div>
                         </div>
                     `;
@@ -2683,21 +2697,21 @@
                         maintainAspectRatio: false,
                         cutout: '60%',
                         plugins: {
-                            legend: { position: 'bottom', labels: { boxWidth: 14, padding: 16, font: { size: 12 } } }
+                            legend: { position: 'bottom', labels: { boxWidth: 14, padding: 14, font: { size: 12 } } }
                         }
                     }
                 });
 
                 actKeys.forEach((k, idx) => {
                     summaryEl.innerHTML += `
-                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                            <div class="flex items-center gap-2 text-xs text-slate-300 font-semibold">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${actColors[idx]}"></span>
-                                <span>${k}</span>
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-3 min-w-0">
+                            <div class="flex items-center gap-1.5 text-[10px] sm:text-xs text-slate-300 font-semibold truncate">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${actColors[idx]}"></span>
+                                <span class="truncate">${k}</span>
                             </div>
-                            <div class="mt-1.5 flex items-baseline justify-between">
-                                <span class="text-lg font-bold text-white">${countsAct[k]}</span>
-                                <span class="text-xs text-slate-400">${Math.round(distAct[k] * 10) / 10} km</span>
+                            <div class="mt-1 flex items-baseline justify-between gap-1">
+                                <span class="text-sm sm:text-lg font-bold text-white">${countsAct[k]}</span>
+                                <span class="text-[10px] sm:text-xs text-slate-400 truncate">${Math.round(distAct[k] * 10) / 10} km</span>
                             </div>
                         </div>
                     `;
@@ -2765,7 +2779,7 @@
                             }
                         },
                         plugins: {
-                            legend: { position: 'top', labels: { boxWidth: 12, padding: 12 } },
+                            legend: { position: 'top', labels: { boxWidth: 12, padding: 10 } },
                             zoom: {
                                 pan: { enabled: true, mode: 'x', modifierKey: null },
                                 zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
@@ -2781,21 +2795,21 @@
                 const avgSpd = totalHours > 0 ? totalDist / totalHours : 0;
 
                 summaryEl.innerHTML = `
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-xs text-slate-400">${t.kpiRides}</div>
-                        <div class="mt-1 text-lg font-bold text-white">${periodRides.length}</div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-3 min-w-0">
+                        <div class="text-[10px] sm:text-xs text-slate-400 truncate">${t.kpiRides}</div>
+                        <div class="mt-0.5 sm:mt-1 text-sm sm:text-lg font-bold text-white truncate">${periodRides.length}</div>
                     </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-xs text-slate-400">${t.kpiDist}</div>
-                        <div class="mt-1 text-lg font-bold text-orange-400">${Math.round(totalDist * 10) / 10} km</div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-3 min-w-0">
+                        <div class="text-[10px] sm:text-xs text-slate-400 truncate">${t.progFilterDist}</div>
+                        <div class="mt-0.5 sm:mt-1 text-sm sm:text-lg font-bold text-orange-400 truncate">${Math.round(totalDist * 10) / 10} km</div>
                     </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-xs text-slate-400">${t.kpiElev}</div>
-                        <div class="mt-1 text-lg font-bold text-sky-400">${totalElev.toLocaleString(currentLang === 'en' ? 'en-US' : 'fr-FR')} m</div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-3 min-w-0">
+                        <div class="text-[10px] sm:text-xs text-slate-400 truncate">${t.progFilterElev}</div>
+                        <div class="mt-0.5 sm:mt-1 text-sm sm:text-lg font-bold text-sky-400 truncate">${totalElev.toLocaleString(currentLang === 'en' ? 'en-US' : 'fr-FR')} m</div>
                     </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-xs text-slate-400">${t.kpiSpeed}</div>
-                        <div class="mt-1 text-lg font-bold text-amber-400">${avgSpd.toFixed(1)} km/h</div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-2 sm:p-3 min-w-0">
+                        <div class="text-[10px] sm:text-xs text-slate-400 truncate">${t.progFilterAvg}</div>
+                        <div class="mt-0.5 sm:mt-1 text-sm sm:text-lg font-bold text-amber-400 truncate">${avgSpd.toFixed(1)} km/h</div>
                     </div>
                 `;
             }
