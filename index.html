@@ -69,6 +69,14 @@
             padding-bottom: calc(2rem + var(--sab));
         }
 
+        /* Page détail plein écran d'un graphique */
+        #chartDetailView {
+            padding-top: max(0.5rem, var(--sat));
+            padding-bottom: max(1rem, var(--sab));
+            padding-left: var(--sal);
+            padding-right: var(--sar);
+        }
+
         /* Modales et Drawer respectant les zones sûres */
         .modal-safe {
             padding-top: max(1rem, var(--sat));
@@ -328,96 +336,85 @@
                 </div>
             </section>
 
-            <!-- Charts Section -->
-            <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Chart 1: Répartition par Difficulté -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-                    <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2 mb-4">
-                        <i class="fa-solid fa-chart-pie text-orange-500"></i>
-                        <span data-i18n="chartDiffTitle">Répartition par Difficulté</span>
-                    </h3>
-                    <div class="relative h-64 flex items-center justify-center">
+            <!-- Charts Section : Tuiles compactes cliquables (style dashboard) -->
+            <section class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <!-- Tuile 1 : Répartition par Difficulté -->
+                <div role="button" tabindex="0" onclick="openChartDetail('difficulty')" onkeydown="if(event.key==='Enter'||event.key===' ')openChartDetail('difficulty')"
+                    class="bg-slate-900 hover:bg-slate-900/80 border border-slate-800 hover:border-orange-500/50 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0">
+                                <i class="fa-solid fa-chart-pie text-xs"></i>
+                            </span>
+                            <h3 class="text-xs sm:text-sm font-semibold text-slate-200 leading-tight truncate" data-i18n="chartDiffTitle">Difficulté</h3>
+                        </div>
+                        <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500 group-hover:text-orange-400 transition-colors shrink-0 mt-1"></i>
+                    </div>
+
+                    <div class="relative h-28 sm:h-32 flex items-center justify-center my-1">
                         <canvas id="chartDifficulty"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span id="miniDiffCenterVal" class="text-lg sm:text-xl font-bold text-white leading-none">0.0</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5">pts</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="miniDiffSubLeft" class="truncate">-</span>
+                        <span class="text-orange-400 font-medium shrink-0" data-i18n="tapToExpand">Agrandir</span>
                     </div>
                 </div>
 
-                <!-- Chart 2: Volume par Activité -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-                    <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2 mb-4">
-                        <i class="fa-solid fa-chart-doughnut text-amber-500"></i>
-                        <span data-i18n="chartActTitle">Répartition par Activité</span>
-                    </h3>
-                    <div class="relative h-64 flex items-center justify-center">
+                <!-- Tuile 2 : Répartition par Activité -->
+                <div role="button" tabindex="0" onclick="openChartDetail('activity')" onkeydown="if(event.key==='Enter'||event.key===' ')openChartDetail('activity')"
+                    class="bg-slate-900 hover:bg-slate-900/80 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                                <i class="fa-solid fa-bicycle text-xs"></i>
+                            </span>
+                            <h3 class="text-xs sm:text-sm font-semibold text-slate-200 leading-tight truncate" data-i18n="chartActTitle">Activités</h3>
+                        </div>
+                        <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500 group-hover:text-amber-400 transition-colors shrink-0 mt-1"></i>
+                    </div>
+
+                    <div class="relative h-28 sm:h-32 flex items-center justify-center my-1">
                         <canvas id="chartActivity"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span id="miniActCenterVal" class="text-lg sm:text-xl font-bold text-white leading-none">0</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5" data-i18n="kpiRides">Sorties</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="miniActSubLeft" class="truncate">-</span>
+                        <span class="text-amber-400 font-medium shrink-0" data-i18n="tapToExpand">Agrandir</span>
                     </div>
                 </div>
 
-                <!-- Chart 3 : Progression multi-critères -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2 mb-2.5">
-                            <i class="fa-solid fa-chart-column text-emerald-500"></i>
-                            <span data-i18n="chartProgTitle">Progression</span>
-                        </h3>
-
-                        <!-- Filtres multi-sélection sous le titre -->
-                        <div id="progSeriesFilters" class="flex flex-wrap gap-1.5 mb-2.5">
-                            <button type="button" data-metric="distance" onclick="toggleProgressionMetric('distance')"
-                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-orange-500/20 border-orange-500 text-orange-300">
-                                <i class="fa-solid fa-route mr-1"></i><span data-i18n="progFilterDist">Distance</span>
-                            </button>
-                            <button type="button" data-metric="elevation" onclick="toggleProgressionMetric('elevation')"
-                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-sky-500/20 border-sky-500 text-sky-300">
-                                <i class="fa-solid fa-mountain mr-1"></i><span data-i18n="progFilterElev">D+</span>
-                            </button>
-                            <button type="button" data-metric="duration" onclick="toggleProgressionMetric('duration')"
-                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-                                <i class="fa-solid fa-stopwatch mr-1"></i><span data-i18n="progFilterDur">Durée</span>
-                            </button>
-                            <button type="button" data-metric="ftp" onclick="toggleProgressionMetric('ftp')"
-                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-                                <i class="fa-solid fa-bolt mr-1"></i><span>FTP (W)</span>
-                            </button>
-                            <button type="button" data-metric="avgSpeed" onclick="toggleProgressionMetric('avgSpeed')"
-                                class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-                                <i class="fa-solid fa-gauge-high mr-1"></i><span data-i18n="progFilterAvg">Moyenne</span>
-                            </button>
+                <!-- Tuile 3 : Progression -->
+                <div role="button" tabindex="0" onclick="openChartDetail('progression')" onkeydown="if(event.key==='Enter'||event.key===' ')openChartDetail('progression')"
+                    class="col-span-2 lg:col-span-1 bg-slate-900 hover:bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group">
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                                <i class="fa-solid fa-chart-column text-xs"></i>
+                            </span>
+                            <h3 class="text-xs sm:text-sm font-semibold text-slate-200 leading-tight truncate" data-i18n="chartProgTitle">Progression</h3>
                         </div>
-
-                        <!-- Périodes rapides + Reset zoom -->
-                        <div id="progPeriodBar" class="flex flex-wrap items-center justify-between gap-1.5 mb-3">
-                            <div class="flex flex-wrap gap-1">
-                                <button type="button" data-period="1M" onclick="setProgressionPeriod('1M')"
-                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-                                    1M
-                                </button>
-                                <button type="button" data-period="3M" onclick="setProgressionPeriod('3M')"
-                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-                                    3M
-                                </button>
-                                <button type="button" data-period="6M" onclick="setProgressionPeriod('6M')"
-                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-                                    6M
-                                </button>
-                                <button type="button" data-period="1Y" onclick="setProgressionPeriod('1Y')"
-                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
-                                    1A
-                                </button>
-                                <button type="button" data-period="ALL" onclick="setProgressionPeriod('ALL')"
-                                    class="prog-period-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all bg-emerald-500/20 border-emerald-500 text-emerald-300">
-                                    <span data-i18n="progPeriodAll">Tout</span>
-                                </button>
-                            </div>
-
-                            <button type="button" onclick="resetProgressionZoom()" title="Réinitialiser le zoom"
-                                class="px-2 py-0.5 rounded-md text-[11px] font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition-all">
-                                <i class="fa-solid fa-magnifying-glass-minus mr-1"></i><span data-i18n="progResetZoom">Reset</span>
-                            </button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span id="miniProgMainVal" class="text-sm sm:text-base font-bold text-white">0 km</span>
+                            <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500 group-hover:text-emerald-400 transition-colors"></i>
                         </div>
                     </div>
 
-                    <div class="relative h-64">
+                    <div class="relative h-28 sm:h-32 my-1">
                         <canvas id="chartHistory"></canvas>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="miniProgSubLeft" class="truncate">-</span>
+                        <span class="text-emerald-400 font-medium shrink-0" data-i18n="tapToExpand">Agrandir</span>
                     </div>
                 </div>
             </section>
@@ -620,6 +617,101 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- Nouvelle page plein écran : Vue détaillée d'un graphique -->
+    <div id="chartDetailView" class="fixed inset-0 bg-slate-950 z-50 hidden flex flex-col">
+        <!-- Barre supérieure de la page graphique -->
+        <div class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shrink-0">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+                <button type="button" onclick="closeChartDetail()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-arrow-left text-orange-400"></i>
+                    <span data-i18n="btnBack">Retour</span>
+                </button>
+
+                <div class="flex items-center gap-2 min-w-0">
+                    <i id="detailChartIcon" class="fa-solid fa-chart-pie text-orange-400"></i>
+                    <h2 id="detailChartTitle" class="text-sm sm:text-base font-bold text-white truncate">Graphique détaillé</h2>
+                </div>
+
+                <div class="w-16 hidden sm:block"></div>
+            </div>
+        </div>
+
+        <!-- Contenu scrollable de la page graphique -->
+        <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+            <div class="max-w-5xl mx-auto space-y-4">
+                <!-- Contrôles spécifiques (affichés uniquement pour la vue Progression) -->
+                <div id="detailProgressionControls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <!-- Filtres multi-sélection -->
+                    <div id="progSeriesFilters" class="flex flex-wrap gap-1.5">
+                        <button type="button" data-metric="distance" onclick="toggleProgressionMetric('distance')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-orange-500/20 border-orange-500 text-orange-300">
+                            <i class="fa-solid fa-route mr-1"></i><span data-i18n="progFilterDist">Distance</span>
+                        </button>
+                        <button type="button" data-metric="elevation" onclick="toggleProgressionMetric('elevation')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-sky-500/20 border-sky-500 text-sky-300">
+                            <i class="fa-solid fa-mountain mr-1"></i><span data-i18n="progFilterElev">D+</span>
+                        </button>
+                        <button type="button" data-metric="duration" onclick="toggleProgressionMetric('duration')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-stopwatch mr-1"></i><span data-i18n="progFilterDur">Durée</span>
+                        </button>
+                        <button type="button" data-metric="ftp" onclick="toggleProgressionMetric('ftp')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-bolt mr-1"></i><span>FTP (W)</span>
+                        </button>
+                        <button type="button" data-metric="avgSpeed" onclick="toggleProgressionMetric('avgSpeed')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-gauge-high mr-1"></i><span data-i18n="progFilterAvg">Moyenne</span>
+                        </button>
+                    </div>
+
+                    <!-- Périodes rapides + Reset zoom -->
+                    <div id="progPeriodBar" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-period="1M" onclick="setProgressionPeriod('1M')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                1M
+                            </button>
+                            <button type="button" data-period="3M" onclick="setProgressionPeriod('3M')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                3M
+                            </button>
+                            <button type="button" data-period="6M" onclick="setProgressionPeriod('6M')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                6M
+                            </button>
+                            <button type="button" data-period="1Y" onclick="setProgressionPeriod('1Y')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                1A
+                            </button>
+                            <button type="button" data-period="ALL" onclick="setProgressionPeriod('ALL')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-emerald-500/20 border-emerald-500 text-emerald-300">
+                                <span data-i18n="progPeriodAll">Tout</span>
+                            </button>
+                        </div>
+
+                        <button type="button" onclick="resetProgressionZoom()" title="Réinitialiser le zoom"
+                            class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition-all">
+                            <i class="fa-solid fa-magnifying-glass-minus mr-1"></i><span data-i18n="progResetZoom">Reset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Zone graphique agrandie -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+                    <div class="relative h-[55dvh] min-h-[300px] max-h-[540px] w-full">
+                        <canvas id="detailChartCanvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Récapitulatif chiffré sous le graphique agrandi -->
+                <div id="detailChartSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Modal : Nouvelle / Édition de Sortie -->
@@ -997,6 +1089,7 @@
         let isSideMenuOpen = false;
         let pendingDeleteId = null;
         let deleteMode = 'single'; // 'single' | 'all'
+        let activeDetailChartType = null; // 'difficulty' | 'activity' | 'progression' | null
 
         // Dictionnaire de traductions FR / EN
         const i18n = {
@@ -1008,7 +1101,7 @@
                 menuSupport: "Soutien au développeur",
                 menuContact: "Contact",
                 aboutRights: "© 2026 MBS46 — Tous droits réservés.",
-				aboutTitle: "À propos de My Bike Stats",
+                aboutTitle: "À propos de My Bike Stats",
                 aboutIntro: "My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.",
                 aboutFeaturesTitle: "Fonctionnalités clés",
                 aboutFeat1: "Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.",
@@ -1034,7 +1127,9 @@
                 supportWay2: "Proposez vos idées d'amélioration ou signalez d'éventuels bugs pour enrichir les prochaines versions.",
                 supportWay3: "Offrez un café virtuel au développeur pour encourager la maintenance et les nouvelles fonctionnalités !",
                 btnClose: "Fermer",
+                btnBack: "Retour",
                 btnThanks: "Merci !",
+                tapToExpand: "Agrandir",
                 deleteModalTitle: "Confirmer la suppression",
                 btnDelete: "Supprimer",
                 btnClearAll: "Tout supprimer",
@@ -1052,8 +1147,10 @@
                 kpiElev: "Dénivelé D+",
                 kpiSpeed: "Vitesse Moy.",
                 kpiDiff: "Diff. Moyenne",
-                chartDiffTitle: "Répartition par Difficulté",
-                chartActTitle: "Répartition par Activité",
+                chartDiffTitle: "Difficulté",
+                chartDiffFullTitle: "Répartition par Difficulté",
+                chartActTitle: "Activités",
+                chartActFullTitle: "Répartition par Activité",
                 chartProgTitle: "Progression",
                 progFilterDist: "Distance",
                 progFilterElev: "D+",
@@ -1147,7 +1244,7 @@
                 menuSupport: "Support the Developer",
                 menuContact: "Contact",
                 aboutRights: "© 2026 MBS46 — All rights reserved.",
-				aboutTitle: "About My Bike Stats",
+                aboutTitle: "About My Bike Stats",
                 aboutIntro: "My Bike Stats is a personal dashboard designed to track, analyze, and compare your cycling rides (MTB, Gravel, Road, Virtual, and E-Bike) independently.",
                 aboutFeaturesTitle: "Key Features",
                 aboutFeat1: "Automatic difficulty score calculation taking into account distance, elevation gain (D+), average speed, bike type, and weather/terrain conditions.",
@@ -1173,7 +1270,9 @@
                 supportWay2: "Suggest new feature ideas or report bugs to help improve upcoming releases.",
                 supportWay3: "Buy the developer a virtual coffee to encourage ongoing maintenance and new features!",
                 btnClose: "Close",
+                btnBack: "Back",
                 btnThanks: "Thank you!",
+                tapToExpand: "Expand",
                 deleteModalTitle: "Confirm Deletion",
                 btnDelete: "Delete",
                 btnClearAll: "Clear All",
@@ -1191,8 +1290,10 @@
                 kpiElev: "Elevation Gain",
                 kpiSpeed: "Avg Speed",
                 kpiDiff: "Avg Difficulty",
-                chartDiffTitle: "Difficulty Breakdown",
-                chartActTitle: "Activity Breakdown",
+                chartDiffTitle: "Difficulty",
+                chartDiffFullTitle: "Difficulty Breakdown",
+                chartActTitle: "Activities",
+                chartActFullTitle: "Activity Breakdown",
                 chartProgTitle: "Progression",
                 progFilterDist: "Distance",
                 progFilterElev: "D+",
@@ -1413,6 +1514,7 @@
         let chartActivityObj = null;
         let chartHistoryObj = null;
         let chartRecordsEvoObj = null;
+        let detailChartObj = null;
 
         // Map des records détectés automatiquement : { [rideId]: [ { key, label } ] }
         let autoRecordsByRideId = {};
@@ -1604,6 +1706,10 @@
 
             updateRecordsSection();
             applyFilters();
+
+            if (activeDetailChartType) {
+                renderDetailChart(activeDetailChartType);
+            }
         }
 
         window.onload = function() {
@@ -1615,6 +1721,19 @@
             applyFilters();
             setLanguage(currentLang);
         };
+
+        // Gestion de la touche Échap et du bouton retour navigateur
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && activeDetailChartType) {
+                closeChartDetail();
+            }
+        });
+
+        window.addEventListener('popstate', function() {
+            if (activeDetailChartType) {
+                closeChartDetail(true);
+            }
+        });
 
         function loadSettings() {
             const stored = localStorage.getItem(STORAGE_SETTINGS);
@@ -1851,6 +1970,9 @@
             updateKPIs(list);
             updateTable(list);
             updateCharts(list);
+            if (activeDetailChartType) {
+                renderDetailChart(activeDetailChartType);
+            }
         }
 
         function refreshRecordsAndHistory() {
@@ -2092,7 +2214,7 @@
         }
 
         // ==========================================
-        // CHARTS & FILTRES PROGRESSION + ZOOM MOBILE
+        // CHARTS & PAGE DETAIL PLEIN ÉCRAN
         // ==========================================
         const activeProgressionMetrics = {
             distance: true,
@@ -2134,6 +2256,9 @@
             }
 
             updateCharts(getFilteredRides());
+            if (activeDetailChartType === 'progression') {
+                renderDetailChart('progression');
+            }
         }
 
         function setProgressionPeriod(period) {
@@ -2145,15 +2270,18 @@
                 btn.classList.add(...(isActive ? PROG_PERIOD_ACTIVE : PROG_PERIOD_INACTIVE));
             });
 
-            if (chartHistoryObj && typeof chartHistoryObj.resetZoom === 'function') {
-                chartHistoryObj.resetZoom();
+            if (detailChartObj && typeof detailChartObj.resetZoom === 'function') {
+                detailChartObj.resetZoom();
             }
             updateCharts(getFilteredRides());
+            if (activeDetailChartType === 'progression') {
+                renderDetailChart('progression');
+            }
         }
 
         function resetProgressionZoom() {
-            if (chartHistoryObj && typeof chartHistoryObj.resetZoom === 'function') {
-                chartHistoryObj.resetZoom();
+            if (detailChartObj && typeof detailChartObj.resetZoom === 'function') {
+                detailChartObj.resetZoom();
             }
         }
 
@@ -2183,10 +2311,86 @@
             });
         }
 
+        function buildProgressionDatasets(periodRides, pointR) {
+            const t = i18n[currentLang];
+            const datasets = [];
+
+            if (activeProgressionMetrics.distance) {
+                datasets.push({
+                    type: 'bar',
+                    label: t.chartDistLabel,
+                    data: periodRides.map(r => parseFloat(r.distance) || 0),
+                    backgroundColor: '#f97316',
+                    borderRadius: 4,
+                    yAxisID: 'yDist'
+                });
+            }
+
+            if (activeProgressionMetrics.elevation) {
+                datasets.push({
+                    type: 'bar',
+                    label: t.chartElevLabel,
+                    data: periodRides.map(r => parseInt(r.elevation, 10) || 0),
+                    backgroundColor: '#38bdf8',
+                    borderRadius: 4,
+                    yAxisID: 'yElev'
+                });
+            }
+
+            if (activeProgressionMetrics.duration) {
+                datasets.push({
+                    type: 'line',
+                    label: t.chartDurLabel,
+                    data: periodRides.map(r => Math.round(durationToHours(r.duration) * 100) / 100),
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                    borderWidth: 2,
+                    pointRadius: pointR,
+                    tension: 0.25,
+                    yAxisID: 'yDur'
+                });
+            }
+
+            if (activeProgressionMetrics.ftp) {
+                datasets.push({
+                    type: 'line',
+                    label: t.chartFtpLabel,
+                    data: periodRides.map(r => {
+                        const val = parseFloat(r.ftp);
+                        return isNaN(val) || val <= 0 ? null : val;
+                    }),
+                    spanGaps: true,
+                    borderColor: '#a855f7',
+                    backgroundColor: 'rgba(168, 85, 247, 0.15)',
+                    borderWidth: 2,
+                    pointRadius: pointR,
+                    tension: 0.25,
+                    yAxisID: 'yFtp'
+                });
+            }
+
+            if (activeProgressionMetrics.avgSpeed) {
+                datasets.push({
+                    type: 'line',
+                    label: t.chartAvgLabel,
+                    data: periodRides.map(r => computeRideCalculatedData(r).avgSpeed),
+                    borderColor: '#fbbf24',
+                    backgroundColor: 'rgba(251, 191, 36, 0.15)',
+                    borderWidth: 2,
+                    pointRadius: pointR,
+                    tension: 0.25,
+                    yAxisID: 'yAvg'
+                });
+            }
+
+            return datasets;
+        }
+
         function initCharts() {
             Chart.defaults.color = '#94a3b8';
             Chart.defaults.font.family = 'Inter';
 
+            // Mini Chart 1 : Difficulté (anneau compact sans légende)
             const ctxDiff = document.getElementById('chartDifficulty').getContext('2d');
             chartDifficultyObj = new Chart(ctxDiff, {
                 type: 'doughnut',
@@ -2201,10 +2405,16 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } } }
+                    cutout: '72%',
+                    events: [],
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
                 }
             });
 
+            // Mini Chart 2 : Activités (anneau compact sans légende)
             const ctxAct = document.getElementById('chartActivity').getContext('2d');
             chartActivityObj = new Chart(ctxAct, {
                 type: 'doughnut',
@@ -2219,10 +2429,16 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } } }
+                    cutout: '72%',
+                    events: [],
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
                 }
             });
 
+            // Mini Chart 3 : Progression (aperçu épuré sans axes ni légende)
             const ctxHist = document.getElementById('chartHistory').getContext('2d');
             chartHistoryObj = new Chart(ctxHist, {
                 type: 'bar',
@@ -2230,66 +2446,23 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
+                    events: [],
                     scales: {
-                        x: { grid: { display: false } },
-                        yDist: {
-                            type: 'linear',
-                            position: 'left',
-                            display: true,
-                            grid: { color: 'rgba(255,255,255,0.05)' },
-                            ticks: { color: '#fb923c' }
-                        },
-                        yElev: {
-                            type: 'linear',
-                            position: 'right',
-                            display: true,
-                            grid: { display: false },
-                            ticks: { color: '#38bdf8' }
-                        },
-                        yDur: {
-                            type: 'linear',
-                            position: 'left',
-                            display: false,
-                            grid: { display: false },
-                            ticks: { color: '#34d399' }
-                        },
-                        yFtp: {
-                            type: 'linear',
-                            position: 'right',
-                            display: false,
-                            grid: { display: false },
-                            ticks: { color: '#c084fc' }
-                        },
-                        yAvg: {
-                            type: 'linear',
-                            position: 'right',
-                            display: false,
-                            grid: { display: false },
-                            ticks: { color: '#fbbf24' }
-                        }
+                        x: { display: false },
+                        yDist: { type: 'linear', display: false },
+                        yElev: { type: 'linear', display: false },
+                        yDur: { type: 'linear', display: false },
+                        yFtp: { type: 'linear', display: false },
+                        yAvg: { type: 'linear', display: false }
                     },
                     plugins: {
-                        legend: { position: 'top', labels: { boxWidth: 10, padding: 10 } },
-                        zoom: {
-                            pan: {
-                                enabled: true,
-                                mode: 'x',
-                                modifierKey: null
-                            },
-                            zoom: {
-                                wheel: { enabled: true },
-                                pinch: { enabled: true },
-                                mode: 'x'
-                            },
-                            limits: {
-                                x: { minRange: 5 }
-                            }
-                        }
+                        legend: { display: false },
+                        tooltip: { enabled: false }
                     }
                 }
             });
 
+            // Chart Records Evo
             const ctxRec = document.getElementById('chartRecordsEvo').getContext('2d');
             chartRecordsEvoObj = new Chart(ctxRec, {
                 type: 'line',
@@ -2331,9 +2504,11 @@
             const t = i18n[currentLang];
             let countsDiff = [0, 0, 0, 0];
             let countsAct = { 'VTT': 0, 'Gravel': 0, 'Route': 0, 'Virtuel': 0, 'VAE': 0 };
+            let sumDiff = 0;
 
             list.forEach(r => {
                 const calc = computeRideCalculatedData(r);
+                sumDiff += calc.difficulty;
                 if (calc.difficulty < 5) countsDiff[0]++;
                 else if (calc.difficulty < 10) countsDiff[1]++;
                 else if (calc.difficulty < 15) countsDiff[2]++;
@@ -2344,109 +2519,286 @@
                 }
             });
 
+            // Mise à jour Mini Tuile 1 : Difficulté
             chartDifficultyObj.data.datasets[0].data = countsDiff;
             chartDifficultyObj.update();
 
-            chartActivityObj.data.datasets[0].data = [countsAct['VTT'], countsAct['Gravel'], countsAct['Route'], countsAct['Virtuel'], countsAct['VAE']];
+            const avgDiff = list.length > 0 ? (sumDiff / list.length) : 0;
+            document.getElementById('miniDiffCenterVal').textContent = avgDiff.toFixed(1);
+            const diffNames = [t.diffEasy, t.diffMod, t.diffHard, t.diffVeryHard];
+            const maxDiffIdx = countsDiff.indexOf(Math.max(...countsDiff));
+            document.getElementById('miniDiffSubLeft').textContent = list.length > 0
+                ? `${diffNames[maxDiffIdx]} (${countsDiff[maxDiffIdx]})`
+                : '-';
+
+            // Mise à jour Mini Tuile 2 : Activités
+            const actKeys = ['VTT', 'Gravel', 'Route', 'Virtuel', 'VAE'];
+            const actValues = actKeys.map(k => countsAct[k]);
+            chartActivityObj.data.datasets[0].data = actValues;
             chartActivityObj.update();
 
+            document.getElementById('miniActCenterVal').textContent = list.length;
+            const maxActIdx = actValues.indexOf(Math.max(...actValues));
+            document.getElementById('miniActSubLeft').textContent = list.length > 0
+                ? `${actKeys[maxActIdx]} (${actValues[maxActIdx]})`
+                : '-';
+
+            // Mise à jour Mini Tuile 3 : Progression
             const sortedAsc = [...list].sort((a, b) => parseFlexibleDate(a.date) - parseFlexibleDate(b.date));
             const periodRides = filterRidesByProgressionPeriod(sortedAsc);
-            const pointR = periodRides.length > 45 ? 2 : periodRides.length > 20 ? 3 : 4;
 
-            chartHistoryObj.data.labels = periodRides.map(r => {
-                const d = parseFlexibleDate(r.date);
-                return d.getTime() === 0 ? r.date : `${d.getDate()}/${d.getMonth() + 1}`;
-            });
-
-            const datasets = [];
-
-            if (activeProgressionMetrics.distance) {
-                datasets.push({
-                    type: 'bar',
-                    label: t.chartDistLabel,
-                    data: periodRides.map(r => parseFloat(r.distance) || 0),
-                    backgroundColor: '#f97316',
-                    borderRadius: 6,
-                    yAxisID: 'yDist'
-                });
-            }
-
-            if (activeProgressionMetrics.elevation) {
-                datasets.push({
-                    type: 'bar',
-                    label: t.chartElevLabel,
-                    data: periodRides.map(r => parseInt(r.elevation, 10) || 0),
-                    backgroundColor: '#38bdf8',
-                    borderRadius: 6,
-                    yAxisID: 'yElev'
-                });
-            }
-
-            if (activeProgressionMetrics.duration) {
-                datasets.push({
-                    type: 'line',
-                    label: t.chartDurLabel,
-                    data: periodRides.map(r => Math.round(durationToHours(r.duration) * 100) / 100),
-                    borderColor: '#10b981',
-                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                    borderWidth: 2.5,
-                    pointRadius: pointR,
-                    tension: 0.25,
-                    yAxisID: 'yDur'
-                });
-            }
-
-            if (activeProgressionMetrics.ftp) {
-                datasets.push({
-                    type: 'line',
-                    label: t.chartFtpLabel,
-                    data: periodRides.map(r => {
-                        const val = parseFloat(r.ftp);
-                        return isNaN(val) || val <= 0 ? null : val;
-                    }),
-                    spanGaps: true,
-                    borderColor: '#a855f7',
-                    backgroundColor: 'rgba(168, 85, 247, 0.15)',
-                    borderWidth: 2.5,
-                    pointRadius: pointR,
-                    tension: 0.25,
-                    yAxisID: 'yFtp'
-                });
-            }
-
-            if (activeProgressionMetrics.avgSpeed) {
-                datasets.push({
-                    type: 'line',
-                    label: t.chartAvgLabel,
-                    data: periodRides.map(r => computeRideCalculatedData(r).avgSpeed),
-                    borderColor: '#fbbf24',
-                    backgroundColor: 'rgba(251, 191, 36, 0.15)',
-                    borderWidth: 2.5,
-                    pointRadius: pointR,
-                    tension: 0.25,
-                    yAxisID: 'yAvg'
-                });
-            }
-
-            if (chartHistoryObj.options.scales.yDist) {
-                chartHistoryObj.options.scales.yDist.display = activeProgressionMetrics.distance;
-            }
-            if (chartHistoryObj.options.scales.yElev) {
-                chartHistoryObj.options.scales.yElev.display = activeProgressionMetrics.elevation;
-            }
-            if (chartHistoryObj.options.scales.yDur) {
-                chartHistoryObj.options.scales.yDur.display = activeProgressionMetrics.duration;
-            }
-            if (chartHistoryObj.options.scales.yFtp) {
-                chartHistoryObj.options.scales.yFtp.display = activeProgressionMetrics.ftp;
-            }
-            if (chartHistoryObj.options.scales.yAvg) {
-                chartHistoryObj.options.scales.yAvg.display = activeProgressionMetrics.avgSpeed;
-            }
-
-            chartHistoryObj.data.datasets = datasets;
+            chartHistoryObj.data.labels = periodRides.map(r => r.date);
+            chartHistoryObj.data.datasets = buildProgressionDatasets(periodRides, 0);
             chartHistoryObj.update();
+
+            const periodDist = periodRides.reduce((acc, r) => acc + (parseFloat(r.distance) || 0), 0);
+            const periodElev = periodRides.reduce((acc, r) => acc + (parseInt(r.elevation, 10) || 0), 0);
+            document.getElementById('miniProgMainVal').textContent = `${Math.round(periodDist * 10) / 10} km`;
+            document.getElementById('miniProgSubLeft').textContent = `${periodRides.length} ${t.sessions} • ${periodElev.toLocaleString(currentLang === 'en' ? 'en-US' : 'fr-FR')} m D+`;
+        }
+
+        // ==========================================
+        // NAVIGATION VERS LA PAGE GRAPHIQUE AGRANDI
+        // ==========================================
+        function openChartDetail(type) {
+            activeDetailChartType = type;
+            const detailView = document.getElementById('chartDetailView');
+            detailView.classList.remove('hidden');
+
+            try {
+                history.pushState({ chartDetail: type }, '');
+            } catch (e) {}
+
+            renderDetailChart(type);
+        }
+
+        function closeChartDetail(fromPopState = false) {
+            activeDetailChartType = null;
+            document.getElementById('chartDetailView').classList.add('hidden');
+            if (detailChartObj) {
+                detailChartObj.destroy();
+                detailChartObj = null;
+            }
+            if (!fromPopState && window.history && window.history.state && window.history.state.chartDetail) {
+                try {
+                    history.back();
+                } catch (e) {}
+            }
+        }
+
+        function renderDetailChart(type) {
+            const t = i18n[currentLang];
+            const list = getFilteredRides();
+            const titleEl = document.getElementById('detailChartTitle');
+            const iconEl = document.getElementById('detailChartIcon');
+            const progControls = document.getElementById('detailProgressionControls');
+            const summaryEl = document.getElementById('detailChartSummary');
+
+            if (detailChartObj) {
+                detailChartObj.destroy();
+                detailChartObj = null;
+            }
+
+            const ctx = document.getElementById('detailChartCanvas').getContext('2d');
+            progControls.classList.add('hidden');
+            summaryEl.innerHTML = '';
+
+            if (type === 'difficulty') {
+                titleEl.textContent = t.chartDiffFullTitle;
+                iconEl.className = 'fa-solid fa-chart-pie text-orange-400';
+
+                let countsDiff = [0, 0, 0, 0];
+                list.forEach(r => {
+                    const d = computeRideCalculatedData(r).difficulty;
+                    if (d < 5) countsDiff[0]++;
+                    else if (d < 10) countsDiff[1]++;
+                    else if (d < 15) countsDiff[2]++;
+                    else countsDiff[3]++;
+                });
+
+                const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'];
+                detailChartObj = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: t.chartDiffLabels,
+                        datasets: [{
+                            data: countsDiff,
+                            backgroundColor: colors,
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 14, padding: 16, font: { size: 12 } } }
+                        }
+                    }
+                });
+
+                t.chartDiffLabels.forEach((lbl, idx) => {
+                    const pct = list.length > 0 ? Math.round((countsDiff[idx] / list.length) * 100) : 0;
+                    summaryEl.innerHTML += `
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                            <div class="flex items-center gap-2 text-xs text-slate-400">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${colors[idx]}"></span>
+                                <span class="truncate">${lbl}</span>
+                            </div>
+                            <div class="mt-1.5 flex items-baseline justify-between">
+                                <span class="text-lg font-bold text-white">${countsDiff[idx]}</span>
+                                <span class="text-xs text-slate-400">${pct}%</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else if (type === 'activity') {
+                titleEl.textContent = t.chartActFullTitle;
+                iconEl.className = 'fa-solid fa-bicycle text-amber-400';
+
+                const actKeys = ['VTT', 'Gravel', 'Route', 'Virtuel', 'VAE'];
+                const actColors = ['#10b981', '#f59e0b', '#3b82f6', '#a855f7', '#06b6d4'];
+                const countsAct = { 'VTT': 0, 'Gravel': 0, 'Route': 0, 'Virtuel': 0, 'VAE': 0 };
+                const distAct = { 'VTT': 0, 'Gravel': 0, 'Route': 0, 'Virtuel': 0, 'VAE': 0 };
+
+                list.forEach(r => {
+                    if (countsAct[r.activity] !== undefined) {
+                        countsAct[r.activity]++;
+                        distAct[r.activity] += (parseFloat(r.distance) || 0);
+                    }
+                });
+
+                detailChartObj = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: actKeys,
+                        datasets: [{
+                            data: actKeys.map(k => countsAct[k]),
+                            backgroundColor: actColors,
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 14, padding: 16, font: { size: 12 } } }
+                        }
+                    }
+                });
+
+                actKeys.forEach((k, idx) => {
+                    summaryEl.innerHTML += `
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                            <div class="flex items-center gap-2 text-xs text-slate-300 font-semibold">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${actColors[idx]}"></span>
+                                <span>${k}</span>
+                            </div>
+                            <div class="mt-1.5 flex items-baseline justify-between">
+                                <span class="text-lg font-bold text-white">${countsAct[k]}</span>
+                                <span class="text-xs text-slate-400">${Math.round(distAct[k] * 10) / 10} km</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else if (type === 'progression') {
+                titleEl.textContent = t.chartProgTitle;
+                iconEl.className = 'fa-solid fa-chart-column text-emerald-400';
+                progControls.classList.remove('hidden');
+
+                const sortedAsc = [...list].sort((a, b) => parseFlexibleDate(a.date) - parseFlexibleDate(b.date));
+                const periodRides = filterRidesByProgressionPeriod(sortedAsc);
+                const pointR = periodRides.length > 45 ? 2 : periodRides.length > 20 ? 3 : 4;
+
+                const labels = periodRides.map(r => {
+                    const d = parseFlexibleDate(r.date);
+                    return d.getTime() === 0 ? r.date : `${d.getDate()}/${d.getMonth() + 1}`;
+                });
+
+                detailChartObj = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: buildProgressionDatasets(periodRides, pointR)
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: { grid: { display: false } },
+                            yDist: {
+                                type: 'linear',
+                                position: 'left',
+                                display: activeProgressionMetrics.distance,
+                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: { color: '#fb923c' }
+                            },
+                            yElev: {
+                                type: 'linear',
+                                position: 'right',
+                                display: activeProgressionMetrics.elevation,
+                                grid: { display: false },
+                                ticks: { color: '#38bdf8' }
+                            },
+                            yDur: {
+                                type: 'linear',
+                                position: 'left',
+                                display: activeProgressionMetrics.duration,
+                                grid: { display: false },
+                                ticks: { color: '#34d399' }
+                            },
+                            yFtp: {
+                                type: 'linear',
+                                position: 'right',
+                                display: activeProgressionMetrics.ftp,
+                                grid: { display: false },
+                                ticks: { color: '#c084fc' }
+                            },
+                            yAvg: {
+                                type: 'linear',
+                                position: 'right',
+                                display: activeProgressionMetrics.avgSpeed,
+                                grid: { display: false },
+                                ticks: { color: '#fbbf24' }
+                            }
+                        },
+                        plugins: {
+                            legend: { position: 'top', labels: { boxWidth: 12, padding: 12 } },
+                            zoom: {
+                                pan: { enabled: true, mode: 'x', modifierKey: null },
+                                zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+                                limits: { x: { minRange: 5 } }
+                            }
+                        }
+                    }
+                });
+
+                const totalDist = periodRides.reduce((acc, r) => acc + (parseFloat(r.distance) || 0), 0);
+                const totalElev = periodRides.reduce((acc, r) => acc + (parseInt(r.elevation, 10) || 0), 0);
+                const totalHours = periodRides.reduce((acc, r) => acc + durationToHours(r.duration), 0);
+                const avgSpd = totalHours > 0 ? totalDist / totalHours : 0;
+
+                summaryEl.innerHTML = `
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-xs text-slate-400">${t.kpiRides}</div>
+                        <div class="mt-1 text-lg font-bold text-white">${periodRides.length}</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-xs text-slate-400">${t.kpiDist}</div>
+                        <div class="mt-1 text-lg font-bold text-orange-400">${Math.round(totalDist * 10) / 10} km</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-xs text-slate-400">${t.kpiElev}</div>
+                        <div class="mt-1 text-lg font-bold text-sky-400">${totalElev.toLocaleString(currentLang === 'en' ? 'en-US' : 'fr-FR')} m</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-xs text-slate-400">${t.kpiSpeed}</div>
+                        <div class="mt-1 text-lg font-bold text-amber-400">${avgSpd.toFixed(1)} km/h</div>
+                    </div>
+                `;
+            }
         }
 
         // Modal Operations
