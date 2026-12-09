@@ -11,6 +11,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet (OpenStreetMap sans clé API) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <!-- Chart.js + Hammer.js + Plugin Zoom -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
@@ -88,6 +91,28 @@
             padding-bottom: calc(1.5rem + var(--sab));
         }
 
+        /* Vue Itinéraire / GPS plein écran */
+        #gpsTrackerView {
+            padding-top: max(0.5rem, var(--sat));
+            padding-bottom: max(1rem, var(--sab));
+            padding-left: var(--sal);
+            padding-right: var(--sar);
+        }
+
+        #gpsTrackerScroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding-bottom: calc(1.5rem + var(--sab));
+        }
+
+        .leaflet-container {
+            background: #0f172a;
+            font-family: 'Inter', sans-serif;
+        }
+
         /* Modales et Drawer respectant les zones sûres */
         .modal-safe {
             padding-top: max(1rem, var(--sat));
@@ -139,6 +164,11 @@
 
                 <!-- Navigation Quick Actions -->
                 <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+                    <button onclick="openGpsTracker()" class="relative bg-slate-800 hover:bg-slate-700 text-emerald-300 px-3 py-2 rounded-xl text-sm font-semibold flex items-center space-x-1.5 border border-slate-700 transition-all active:scale-95" title="Itinéraire GPS">
+                        <i class="fa-solid fa-location-dot text-emerald-400"></i>
+                        <span class="hidden md:inline" data-i18n="gpsBtnLabel">Itinéraire</span>
+                        <span id="headerGpsDot" class="hidden w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                    </button>
                     <button onclick="openModal('rideModal')" class="bg-orange-600 hover:bg-orange-500 text-white px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold flex items-center space-x-2 transition-all shadow-lg shadow-orange-600/30 active:scale-95">
                         <i class="fa-solid fa-plus"></i>
                         <span class="hidden sm:inline" data-i18n="newRide">Nouvelle sortie</span>
@@ -163,6 +193,15 @@
                     <i class="fa-solid fa-chevron-left text-xs"></i>
                 </button>
             </div>
+
+            <!-- Raccourci Itinéraire GPS -->
+            <button onclick="closeSideMenu(); openGpsTracker()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl text-left text-slate-200 hover:bg-slate-800/80 hover:text-emerald-400 transition-colors">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-location-dot text-emerald-400 w-5 text-center"></i>
+                    <span class="text-sm font-medium" data-i18n="gpsBtnLabel">Itinéraire</span>
+                </div>
+                <span id="drawerGpsBadge" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">LIVE</span>
+            </button>
 
             <!-- Raccourci Langage : Français / Anglais -->
             <div class="px-3 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
@@ -630,6 +669,113 @@
         </main>
     </div>
 
+    <!-- Vue Itinéraire / Enregistrement GPS en temps réel (Leaflet + OpenStreetMap) -->
+    <div id="gpsTrackerView" class="fixed inset-0 bg-slate-950 z-50 hidden flex flex-col">
+        <div class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shrink-0">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
+                <button type="button" onclick="closeGpsTracker()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-arrow-left text-orange-400"></i>
+                    <span data-i18n="btnBack">Retour</span>
+                </button>
+
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-location-dot text-emerald-400"></i>
+                    <h2 id="gpsViewTitle" class="text-sm sm:text-base font-bold text-white truncate" data-i18n="gpsViewTitle">Itinéraire & Enregistrement GPS</h2>
+                </div>
+
+                <span id="gpsStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0" data-i18n="gpsStatusIdle">
+                    En attente
+                </span>
+            </div>
+        </div>
+
+        <div id="gpsTrackerScroll" class="px-3 sm:px-6 py-3 sm:py-5">
+            <div class="max-w-5xl mx-auto space-y-3 sm:space-y-4">
+                <!-- Bandeau info / erreur GPS -->
+                <div id="gpsNoticeBox" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i id="gpsNoticeIcon" class="fa-solid fa-circle-info text-sky-400 shrink-0"></i>
+                        <span id="gpsNoticeText" class="truncate" data-i18n="gpsNoticeDefault">Carte OpenStreetMap (Leaflet). Démarrez le GPS pour tracer l'itinéraire en temps réel.</span>
+                    </div>
+                    <span id="gpsAccuracyLabel" class="font-mono text-[11px] text-slate-400 shrink-0">-</span>
+                </div>
+
+                <!-- Carte interactive Leaflet -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl relative">
+                    <div id="gpsMapContainer" class="h-[44dvh] min-h-[240px] sm:h-[50dvh] w-full z-10"></div>
+                    <button type="button" onclick="centerMapOnCurrentPos()" title="Recentrer" class="absolute bottom-3 right-3 z-20 bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 w-9 h-9 rounded-xl shadow-lg flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-crosshairs text-sky-400 text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Indicateurs temps réel -->
+                <div id="gpsLiveStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colDistance">Distance</div>
+                        <div class="mt-1 text-lg sm:text-xl font-bold text-orange-400"><span id="gpsLiveDist">0.00</span> <span class="text-xs font-normal text-slate-400">km</span></div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colDuration">Durée</div>
+                        <div id="gpsLiveDuration" class="mt-1 text-lg sm:text-xl font-bold font-mono text-white">00:00:00</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colAvg">Moyenne</div>
+                        <div class="mt-1 text-lg sm:text-xl font-bold text-emerald-400"><span id="gpsLiveSpeed">0.0</span> <span class="text-xs font-normal text-slate-400">km/h</span></div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase">D+</div>
+                        <div class="mt-1 text-lg sm:text-xl font-bold text-sky-400"><span id="gpsLiveElev">0</span> <span class="text-xs font-normal text-slate-400">m</span></div>
+                    </div>
+                </div>
+
+                <!-- Contrôles d'enregistrement GPS -->
+                <div id="gpsRecordingControls" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button id="btnStartGps" type="button" onclick="startGpsRecording()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg shadow-emerald-600/25 transition-all active:scale-95">
+                            <i class="fa-solid fa-play"></i>
+                            <span data-i18n="gpsStart">Démarrer</span>
+                        </button>
+
+                        <button id="btnPauseGps" type="button" onclick="togglePauseGpsRecording()" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
+                            <i id="gpsPauseIcon" class="fa-solid fa-pause"></i>
+                            <span id="gpsPauseLabel" data-i18n="gpsPause">Pause</span>
+                        </button>
+
+                        <button id="btnStopSaveGps" type="button" onclick="stopAndSaveGpsRide()" disabled class="bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg shadow-orange-600/25 transition-all active:scale-95">
+                            <i class="fa-solid fa-flag-checkered"></i>
+                            <span data-i18n="gpsStopSave">Arrêter et enregistrer</span>
+                        </button>
+                    </div>
+
+                    <button id="btnDiscardGps" type="button" onclick="discardGpsRecording()" disabled class="bg-red-950/50 hover:bg-red-900/60 disabled:opacity-40 disabled:pointer-events-none text-red-300 border border-red-800/60 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-trash"></i>
+                        <span data-i18n="gpsDiscard">Annuler la trace</span>
+                    </button>
+                </div>
+
+                <!-- Barre de fermeture quand on visualise la trace d'une sortie enregistrée -->
+                <div id="gpsInspectControls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm text-slate-300">
+                        <span id="gpsInspectMeta" class="font-medium text-white">-</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btnInspectExportGpx" type="button" class="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 disabled:pointer-events-none text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-file-export"></i>
+                            <span data-i18n="gpsExportGpxBtn">Export GPX</span>
+                        </button>
+                        <button id="btnInspectEditRide" type="button" class="bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-pen"></i>
+                            <span data-i18n="gpsEditRideBtn">Compléter / Modifier</span>
+                        </button>
+                        <button type="button" onclick="closeGpsTracker()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">
+                            <span data-i18n="btnClose">Fermer</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Nouvelle page plein écran : Vue détaillée d'un graphique -->
     <div id="chartDetailView" class="fixed inset-0 bg-slate-950 z-50 hidden flex flex-col">
         <!-- Barre supérieure de la page graphique -->
@@ -739,6 +885,7 @@
 
             <form id="rideForm" onsubmit="saveRide(event)" class="space-y-4">
                 <input type="hidden" id="rideId">
+                <input type="hidden" id="rideTrack">
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <!-- Date (Champ libre) -->
@@ -1095,12 +1242,15 @@
         const STORAGE_RIDES = 'velostats_rides';
         const STORAGE_SETTINGS = 'velostats_settings';
         const STORAGE_LANG = 'velostats_lang';
+        const STORAGE_GPS_DRAFT = 'velostats_gps_draft';
 
         let currentLang = localStorage.getItem(STORAGE_LANG) || 'fr';
         let isSideMenuOpen = false;
         let pendingDeleteId = null;
         let deleteMode = 'single'; // 'single' | 'all'
         let activeDetailChartType = null; // 'difficulty' | 'activity' | 'progression' | null
+        let isGpsViewOpen = false;
+        let inspectingRideId = null;
 
         // Dictionnaire de traductions FR / EN
         const i18n = {
@@ -1141,6 +1291,30 @@
                 btnBack: "Retour",
                 btnThanks: "Merci !",
                 tapToExpand: "Agrandir",
+                gpsBtnLabel: "Itinéraire",
+                gpsViewTitle: "Itinéraire & Enregistrement GPS",
+                gpsTrackTitle: "Tracé GPS de la sortie",
+                gpsStatusIdle: "En attente",
+                gpsStatusRecording: "Enregistrement",
+                gpsStatusPaused: "En pause",
+                gpsStatusTrack: "Tracé enregistré",
+                gpsNoticeDefault: "Carte OpenStreetMap (Leaflet). Démarrez le GPS pour tracer l'itinéraire en temps réel.",
+                gpsNoticeRecording: "GPS actif : gardez l'écran allumé si possible pour un tracé régulier.",
+                gpsNoticePaused: "Enregistrement en pause. Reprenez ou arrêtez pour enregistrer la sortie.",
+                gpsNoticeTrack: "Affichage de la trace enregistrée pour cette sortie.",
+                gpsNoticeNoHttps: "Le GPS nécessite HTTPS (ou localhost) pour fonctionner sur smartphone.",
+                gpsNoticeUnsupported: "La géolocalisation n'est pas supportée par ce navigateur.",
+                gpsNoticeDenied: "Autorisation GPS refusée ou indisponible.",
+                gpsStart: "Démarrer",
+                gpsPause: "Pause",
+                gpsResume: "Reprendre",
+                gpsStopSave: "Arrêter et enregistrer",
+                gpsDiscard: "Annuler la trace",
+                gpsExportGpxBtn: "Export GPX",
+                gpsEditRideBtn: "Compléter / Modifier",
+                gpsAutoSavedMsg: "Sortie GPS enregistrée dans l'historique. Vous pouvez la compléter via l'icône modifier.",
+                gpsNoPointsMsg: "Aucun point GPS enregistré pour cette sortie.",
+                viewMapBtnTitle: "Voir l'itinéraire sur la carte",
                 deleteModalTitle: "Confirmer la suppression",
                 btnDelete: "Supprimer",
                 btnClearAll: "Tout supprimer",
@@ -1284,6 +1458,30 @@
                 btnBack: "Back",
                 btnThanks: "Thank you!",
                 tapToExpand: "Expand",
+                gpsBtnLabel: "Route",
+                gpsViewTitle: "Route & Live GPS Recorder",
+                gpsTrackTitle: "Saved GPS Route",
+                gpsStatusIdle: "Idle",
+                gpsStatusRecording: "Recording",
+                gpsStatusPaused: "Paused",
+                gpsStatusTrack: "Saved route",
+                gpsNoticeDefault: "OpenStreetMap (Leaflet). Start GPS to trace your route in real time.",
+                gpsNoticeRecording: "GPS active: keep screen awake when possible for steady tracking.",
+                gpsNoticePaused: "Recording paused. Resume or stop to save the ride.",
+                gpsNoticeTrack: "Showing saved GPS route for this ride.",
+                gpsNoticeNoHttps: "GPS requires HTTPS (or localhost) on mobile devices.",
+                gpsNoticeUnsupported: "Geolocation is not supported by this browser.",
+                gpsNoticeDenied: "Location permission denied or unavailable.",
+                gpsStart: "Start",
+                gpsPause: "Pause",
+                gpsResume: "Resume",
+                gpsStopSave: "Stop & Save",
+                gpsDiscard: "Discard trace",
+                gpsExportGpxBtn: "Export GPX",
+                gpsEditRideBtn: "Complete / Edit",
+                gpsAutoSavedMsg: "GPS ride saved to history. You can complete it using the edit icon.",
+                gpsNoPointsMsg: "No GPS points recorded for this ride.",
+                viewMapBtnTitle: "View route on map",
                 deleteModalTitle: "Confirm Deletion",
                 btnDelete: "Delete",
                 btnClearAll: "Clear All",
@@ -1616,6 +1814,14 @@
             return 0;
         }
 
+        function secondsToDuration(totalSec) {
+            const sec = Math.max(0, Math.floor(totalSec));
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
         function computeRideCalculatedData(ride) {
             const hours = durationToHours(ride.duration);
             const avgSpeed = hours > 0 ? (ride.distance / hours) : 0;
@@ -1721,11 +1927,16 @@
             if (activeDetailChartType) {
                 renderDetailChart(activeDetailChartType);
             }
+
+            if (isGpsViewOpen) {
+                refreshGpsUiTexts();
+            }
         }
 
         window.onload = function() {
             loadSettings();
             loadRides();
+            restoreGpsDraftIfExists();
             populateYearFilter();
             initCharts();
             updateRecordsSection();
@@ -1735,14 +1946,20 @@
 
         // Gestion de la touche Échap et du bouton retour navigateur
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && activeDetailChartType) {
-                closeChartDetail();
+            if (e.key === 'Escape') {
+                if (activeDetailChartType) {
+                    closeChartDetail();
+                } else if (isGpsViewOpen) {
+                    closeGpsTracker();
+                }
             }
         });
 
         window.addEventListener('popstate', function() {
             if (activeDetailChartType) {
                 closeChartDetail(true);
+            } else if (isGpsViewOpen) {
+                closeGpsTracker(true);
             }
         });
 
@@ -2037,9 +2254,14 @@
                 const formattedDate = formatDisplayDate(ride.date);
                 const effectiveRecords = getEffectiveRecordsText(ride);
                 const hasRecord = effectiveRecords.length > 0;
+                const hasTrack = Array.isArray(ride.track) && ride.track.length >= 2;
 
                 const trophyHtml = hasRecord
                     ? `<i class="fa-solid fa-trophy text-amber-400 mr-1.5 drop-shadow" title="Record : ${effectiveRecords.replace(/"/g, '&quot;')}"></i>`
+                    : '';
+
+                const mapBtnHtml = hasTrack
+                    ? `<button onclick="openRideTrack('${ride.id}')" class="text-emerald-400 hover:text-emerald-300 transition-colors p-1" title="${t.viewMapBtnTitle}"><i class="fa-solid fa-map-location-dot"></i></button>`
                     : '';
 
                 const tr = document.createElement('tr');
@@ -2077,6 +2299,7 @@
                     </td>
                     <td class="px-4 py-3 text-center whitespace-nowrap">
                         <div class="flex items-center justify-center space-x-2">
+                            ${mapBtnHtml}
                             <button onclick="editRide('${ride.id}')" class="text-slate-400 hover:text-orange-400 transition-colors p-1">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
@@ -2222,6 +2445,596 @@
                 return evoMeta[ctx.dataIndex] || '';
             };
             chartRecordsEvoObj.update();
+        }
+
+        // ==========================================
+        // ITINÉRAIRE & ENREGISTREMENT GPS (LEAFLET) + GPX
+        // ==========================================
+        let gpsMapObj = null;
+        let gpsPolylineObj = null;
+        let gpsCurrentMarkerObj = null;
+        let gpsWatchId = null;
+        let gpsTimerInterval = null;
+
+        let gpsState = {
+            status: 'idle', // 'idle' | 'recording' | 'paused'
+            points: [], // [{ lat, lng, alt, ts }]
+            distanceKm: 0,
+            elevationGainM: 0,
+            elapsedSec: 0,
+            lastTickMs: null,
+            lastAccuracyM: null
+        };
+
+        function escapeXml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&apos;');
+        }
+
+        function exportRideGpx(rideId) {
+            const ride = rides.find(r => r.id === rideId);
+            if (!ride || !Array.isArray(ride.track) || ride.track.length === 0) return;
+
+            const nameParts = [ride.activity, ride.location, ride.route].filter(Boolean);
+            const trackName = nameParts.length > 0 ? nameParts.join(' - ') : `Sortie ${formatDisplayDate(ride.date)}`;
+
+            const trkpts = ride.track.map(pt => {
+                const lat = Number(pt.lat);
+                const lng = Number(pt.lng);
+                if (Number.isNaN(lat) || Number.isNaN(lng)) return '';
+                const eleTag = (typeof pt.alt === 'number' && !Number.isNaN(pt.alt))
+                    ? `\n        <ele>${pt.alt.toFixed(1)}</ele>`
+                    : '';
+                const timeTag = pt.ts
+                    ? `\n        <time>${new Date(pt.ts).toISOString()}</time>`
+                    : '';
+                return `      <trkpt lat="${lat}" lon="${lng}">${eleTag}${timeTag}\n      </trkpt>`;
+            }).filter(Boolean).join('\n');
+
+            const gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="My Bike Stats" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>${escapeXml(trackName)}</name>
+  </metadata>
+  <trk>
+    <name>${escapeXml(trackName)}</name>
+    <type>${escapeXml(ride.activity || 'Cycling')}</type>
+    <trkseg>
+${trkpts}
+    </trkseg>
+  </trk>
+</gpx>`;
+
+            const blob = new Blob([gpxContent], { type: 'application/gpx+xml;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const safeDate = String(ride.date || 'trace').replace(/[\/\\:]/g, '-');
+            link.href = url;
+            link.download = `MyBikeStats_${ride.activity || 'Ride'}_${safeDate}.gpx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function haversineDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const toRad = deg => deg * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function saveGpsDraft() {
+            try {
+                if (gpsState.status === 'idle' && gpsState.points.length === 0) {
+                    localStorage.removeItem(STORAGE_GPS_DRAFT);
+                    return;
+                }
+                localStorage.setItem(STORAGE_GPS_DRAFT, JSON.stringify({
+                    status: gpsState.status === 'recording' ? 'paused' : gpsState.status,
+                    points: gpsState.points,
+                    distanceKm: gpsState.distanceKm,
+                    elevationGainM: gpsState.elevationGainM,
+                    elapsedSec: gpsState.elapsedSec
+                }));
+            } catch (e) {}
+        }
+
+        function restoreGpsDraftIfExists() {
+            try {
+                const raw = localStorage.getItem(STORAGE_GPS_DRAFT);
+                if (!raw) return;
+                const draft = JSON.parse(raw);
+                if (draft && Array.isArray(draft.points) && draft.points.length > 0) {
+                    gpsState.status = 'paused';
+                    gpsState.points = draft.points;
+                    gpsState.distanceKm = parseFloat(draft.distanceKm) || 0;
+                    gpsState.elevationGainM = parseInt(draft.elevationGainM, 10) || 0;
+                    gpsState.elapsedSec = parseInt(draft.elapsedSec, 10) || 0;
+                    updateGpsIndicatorsBadge();
+                }
+            } catch (e) {}
+        }
+
+        function updateGpsIndicatorsBadge() {
+            const dot = document.getElementById('headerGpsDot');
+            const badge = document.getElementById('drawerGpsBadge');
+            const isActive = gpsState.status === 'recording' || gpsState.status === 'paused';
+            if (dot) dot.classList.toggle('hidden', gpsState.status !== 'recording');
+            if (badge) badge.classList.toggle('hidden', !isActive);
+        }
+
+        function initGpsMapIfNeeded() {
+            if (gpsMapObj) return;
+            const container = document.getElementById('gpsMapContainer');
+            if (!container || typeof L === 'undefined') return;
+
+            gpsMapObj = L.map('gpsMapContainer', {
+                zoomControl: true
+            }).setView([46.818, 0.546], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(gpsMapObj);
+
+            gpsPolylineObj = L.polyline([], {
+                color: '#f97316',
+                weight: 4,
+                opacity: 0.92
+            }).addTo(gpsMapObj);
+
+            gpsCurrentMarkerObj = L.circleMarker([46.818, 0.546], {
+                radius: 7,
+                color: '#ffffff',
+                weight: 2,
+                fillColor: '#10b981',
+                fillOpacity: 1
+            });
+        }
+
+        function drawTrackOnMap(points, fitBounds = true) {
+            initGpsMapIfNeeded();
+            if (!gpsMapObj || !gpsPolylineObj) return;
+
+            setTimeout(() => {
+                if (!gpsMapObj) return;
+                gpsMapObj.invalidateSize();
+
+                const latLngs = (points || []).map(p => [p.lat, p.lng]);
+                gpsPolylineObj.setLatLngs(latLngs);
+
+                if (latLngs.length > 0) {
+                    const last = latLngs[latLngs.length - 1];
+                    gpsCurrentMarkerObj.setLatLng(last).addTo(gpsMapObj);
+                    if (fitBounds && latLngs.length >= 2) {
+                        gpsMapObj.fitBounds(gpsPolylineObj.getBounds(), { padding: [24, 24] });
+                    } else {
+                        gpsMapObj.setView(last, 15);
+                    }
+                } else if (gpsCurrentMarkerObj && gpsMapObj.hasLayer(gpsCurrentMarkerObj)) {
+                    gpsMapObj.removeLayer(gpsCurrentMarkerObj);
+                }
+            }, 60);
+        }
+
+        function centerMapOnCurrentPos() {
+            if (!gpsMapObj) return;
+            if (gpsState.points.length > 0) {
+                const last = gpsState.points[gpsState.points.length - 1];
+                gpsMapObj.setView([last.lat, last.lng], Math.max(gpsMapObj.getZoom(), 15));
+                return;
+            }
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    gpsMapObj.setView([pos.coords.latitude, pos.coords.longitude], 15);
+                }, () => {}, { enableHighAccuracy: true, timeout: 6000 });
+            }
+        }
+
+        function openGpsTracker(rideIdToInspect = null) {
+            const t = i18n[currentLang];
+            isGpsViewOpen = true;
+            inspectingRideId = rideIdToInspect || null;
+
+            const viewEl = document.getElementById('gpsTrackerView');
+            viewEl.classList.remove('hidden');
+
+            const scrollEl = document.getElementById('gpsTrackerScroll');
+            if (scrollEl) scrollEl.scrollTop = 0;
+
+            try {
+                history.pushState({ gpsView: true }, '');
+            } catch (e) {}
+
+            initGpsMapIfNeeded();
+
+            if (inspectingRideId) {
+                const ride = rides.find(r => r.id === inspectingRideId);
+                document.getElementById('gpsViewTitle').textContent = t.gpsTrackTitle;
+                document.getElementById('gpsRecordingControls').classList.add('hidden');
+                document.getElementById('gpsInspectControls').classList.remove('hidden');
+
+                const pts = (ride && Array.isArray(ride.track)) ? ride.track : [];
+                const calc = ride ? computeRideCalculatedData(ride) : { avgSpeed: 0 };
+
+                document.getElementById('gpsLiveDist').textContent = (parseFloat(ride?.distance) || 0).toFixed(2);
+                document.getElementById('gpsLiveDuration').textContent = ride?.duration || '00:00:00';
+                document.getElementById('gpsLiveSpeed').textContent = (calc.avgSpeed || 0).toFixed(1);
+                document.getElementById('gpsLiveElev').textContent = parseInt(ride?.elevation, 10) || 0;
+                document.getElementById('gpsAccuracyLabel').textContent = pts.length > 0 ? `${pts.length} pts` : '-';
+
+                document.getElementById('gpsInspectMeta').textContent = ride
+                    ? `${formatDisplayDate(ride.date)} • ${ride.activity}${ride.location ? ` (${ride.location})` : ''}`
+                    : '-';
+
+                const exportGpxBtn = document.getElementById('btnInspectExportGpx');
+                exportGpxBtn.disabled = pts.length === 0;
+                exportGpxBtn.onclick = () => {
+                    if (inspectingRideId) exportRideGpx(inspectingRideId);
+                };
+
+                const editBtn = document.getElementById('btnInspectEditRide');
+                editBtn.onclick = () => {
+                    const targetId = inspectingRideId;
+                    closeGpsTracker();
+                    if (targetId) editRide(targetId);
+                };
+
+                const badge = document.getElementById('gpsStatusBadge');
+                badge.textContent = t.gpsStatusTrack;
+                badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/40 shrink-0';
+
+                setGpsNotice(pts.length > 0 ? t.gpsNoticeTrack : t.gpsNoPointsMsg, pts.length > 0 ? 'info' : 'warn');
+                drawTrackOnMap(pts, true);
+            } else {
+                document.getElementById('gpsViewTitle').textContent = t.gpsViewTitle;
+                document.getElementById('gpsRecordingControls').classList.remove('hidden');
+                document.getElementById('gpsInspectControls').classList.add('hidden');
+                refreshGpsUiTexts();
+                updateGpsLiveStatsUI();
+                drawTrackOnMap(gpsState.points, gpsState.points.length >= 2);
+                if (gpsState.points.length === 0) {
+                    centerMapOnCurrentPos();
+                }
+            }
+        }
+
+        function openRideTrack(rideId) {
+            openGpsTracker(rideId);
+        }
+
+        function closeGpsTracker(fromPopState = false) {
+            isGpsViewOpen = false;
+            inspectingRideId = null;
+            document.getElementById('gpsTrackerView').classList.add('hidden');
+            if (!fromPopState && window.history && window.history.state && window.history.state.gpsView) {
+                try {
+                    history.back();
+                } catch (e) {}
+            }
+        }
+
+        function setGpsNotice(text, level = 'info') {
+            const box = document.getElementById('gpsNoticeBox');
+            const icon = document.getElementById('gpsNoticeIcon');
+            const span = document.getElementById('gpsNoticeText');
+            if (!box || !icon || !span) return;
+
+            span.textContent = text;
+            box.className = 'rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-2 border ' + (
+                level === 'warn'
+                    ? 'bg-amber-950/40 border-amber-700/60 text-amber-200'
+                    : level === 'error'
+                        ? 'bg-red-950/40 border-red-800/60 text-red-200'
+                        : level === 'success'
+                            ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-200'
+                            : 'bg-slate-900/90 border-slate-800 text-slate-300'
+            );
+            icon.className = 'fa-solid shrink-0 ' + (
+                level === 'warn'
+                    ? 'fa-triangle-exclamation text-amber-400'
+                    : level === 'error'
+                        ? 'fa-circle-exclamation text-red-400'
+                        : level === 'success'
+                            ? 'fa-circle-check text-emerald-400'
+                            : 'fa-circle-info text-sky-400'
+            );
+        }
+
+        function refreshGpsUiTexts() {
+            if (inspectingRideId) return;
+            const t = i18n[currentLang];
+            const badge = document.getElementById('gpsStatusBadge');
+            const startBtn = document.getElementById('btnStartGps');
+            const pauseBtn = document.getElementById('btnPauseGps');
+            const pauseLabel = document.getElementById('gpsPauseLabel');
+            const pauseIcon = document.getElementById('gpsPauseIcon');
+            const stopBtn = document.getElementById('btnStopSaveGps');
+            const discardBtn = document.getElementById('btnDiscardGps');
+
+            if (gpsState.status === 'recording') {
+                badge.textContent = t.gpsStatusRecording;
+                badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0';
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                pauseLabel.textContent = t.gpsPause;
+                pauseIcon.className = 'fa-solid fa-pause';
+                stopBtn.disabled = false;
+                discardBtn.disabled = false;
+                setGpsNotice(t.gpsNoticeRecording, 'info');
+            } else if (gpsState.status === 'paused') {
+                badge.textContent = t.gpsStatusPaused;
+                badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0';
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                pauseLabel.textContent = t.gpsResume;
+                pauseIcon.className = 'fa-solid fa-play';
+                stopBtn.disabled = false;
+                discardBtn.disabled = false;
+                setGpsNotice(t.gpsNoticePaused, 'warn');
+            } else {
+                badge.textContent = t.gpsStatusIdle;
+                badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0';
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                pauseLabel.textContent = t.gpsPause;
+                pauseIcon.className = 'fa-solid fa-pause';
+                stopBtn.disabled = true;
+                discardBtn.disabled = true;
+                setGpsNotice(t.gpsNoticeDefault, 'info');
+            }
+        }
+
+        function updateGpsLiveStatsUI() {
+            const hours = gpsState.elapsedSec / 3600;
+            const speed = hours > 0 ? (gpsState.distanceKm / hours) : 0;
+            document.getElementById('gpsLiveDist').textContent = gpsState.distanceKm.toFixed(2);
+            document.getElementById('gpsLiveDuration').textContent = secondsToDuration(gpsState.elapsedSec);
+            document.getElementById('gpsLiveSpeed').textContent = speed.toFixed(1);
+            document.getElementById('gpsLiveElev').textContent = Math.round(gpsState.elevationGainM);
+            document.getElementById('gpsAccuracyLabel').textContent = gpsState.lastAccuracyM
+                ? `±${Math.round(gpsState.lastAccuracyM)}m`
+                : (gpsState.points.length > 0 ? `${gpsState.points.length} pts` : '-');
+        }
+
+        function handleGpsPosition(pos) {
+            if (gpsState.status !== 'recording') return;
+
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const alt = (typeof pos.coords.altitude === 'number' && !Number.isNaN(pos.coords.altitude))
+                ? pos.coords.altitude
+                : null;
+            const acc = (typeof pos.coords.accuracy === 'number' && !Number.isNaN(pos.coords.accuracy))
+                ? pos.coords.accuracy
+                : null;
+
+            gpsState.lastAccuracyM = acc;
+
+            // Ignorer les points GPS trop imprécis (> 80m) si on a déjà des points
+            if (acc && acc > 80 && gpsState.points.length > 0) {
+                updateGpsLiveStatsUI();
+                return;
+            }
+
+            const nowTs = Date.now();
+            const prev = gpsState.points[gpsState.points.length - 1];
+
+            if (!prev) {
+                gpsState.points.push({ lat, lng, alt, ts: nowTs });
+            } else {
+                const segKm = haversineDistanceKm(prev.lat, prev.lng, lat, lng);
+                // Filtrer le bruit statique (< 2.5m)
+                if (segKm < 0.0025) {
+                    updateGpsLiveStatsUI();
+                    return;
+                }
+                gpsState.distanceKm += segKm;
+
+                if (prev.alt !== null && alt !== null) {
+                    const diffAlt = alt - prev.alt;
+                    // Seuil minimal de 2m pour limiter le bruit barométrique/GPS
+                    if (diffAlt > 2) {
+                        gpsState.elevationGainM += diffAlt;
+                    }
+                }
+
+                gpsState.points.push({ lat, lng, alt, ts: nowTs });
+            }
+
+            updateGpsLiveStatsUI();
+            drawTrackOnMap(gpsState.points, false);
+            if (gpsMapObj) {
+                gpsMapObj.panTo([lat, lng], { animate: true });
+            }
+            saveGpsDraft();
+        }
+
+        function handleGpsError(err) {
+            const t = i18n[currentLang];
+            if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                setGpsNotice(t.gpsNoticeNoHttps, 'error');
+                return;
+            }
+            if (err && err.code === 1) {
+                setGpsNotice(t.gpsNoticeDenied, 'error');
+            } else {
+                setGpsNotice(`${t.gpsNoticeDenied} (${err?.message || ''})`, 'warn');
+            }
+        }
+
+        function attachGeolocationWatch() {
+            const t = i18n[currentLang];
+            if (!('geolocation' in navigator)) {
+                setGpsNotice(t.gpsNoticeUnsupported, 'error');
+                return;
+            }
+            if (gpsWatchId !== null) {
+                navigator.geolocation.clearWatch(gpsWatchId);
+            }
+            gpsWatchId = navigator.geolocation.watchPosition(
+                handleGpsPosition,
+                handleGpsError,
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 2000,
+                    timeout: 15000
+                }
+            );
+        }
+
+        function detachGeolocationWatch() {
+            if (gpsWatchId !== null && 'geolocation' in navigator) {
+                navigator.geolocation.clearWatch(gpsWatchId);
+                gpsWatchId = null;
+            }
+        }
+
+        function startChronometer() {
+            stopChronometer();
+            gpsState.lastTickMs = Date.now();
+            gpsTimerInterval = setInterval(() => {
+                if (gpsState.status !== 'recording') return;
+                const now = Date.now();
+                const deltaSec = Math.floor((now - (gpsState.lastTickMs || now)) / 1000);
+                if (deltaSec >= 1) {
+                    gpsState.elapsedSec += deltaSec;
+                    gpsState.lastTickMs += deltaSec * 1000;
+                    updateGpsLiveStatsUI();
+                }
+            }, 500);
+        }
+
+        function stopChronometer() {
+            if (gpsTimerInterval) {
+                clearInterval(gpsTimerInterval);
+                gpsTimerInterval = null;
+            }
+            gpsState.lastTickMs = null;
+        }
+
+        function startGpsRecording() {
+            const t = i18n[currentLang];
+            if (!('geolocation' in navigator)) {
+                setGpsNotice(t.gpsNoticeUnsupported, 'error');
+                return;
+            }
+            gpsState.status = 'recording';
+            updateGpsIndicatorsBadge();
+            refreshGpsUiTexts();
+            attachGeolocationWatch();
+            startChronometer();
+            saveGpsDraft();
+        }
+
+        function togglePauseGpsRecording() {
+            if (gpsState.status === 'recording') {
+                gpsState.status = 'paused';
+                detachGeolocationWatch();
+                stopChronometer();
+                updateGpsIndicatorsBadge();
+                refreshGpsUiTexts();
+                saveGpsDraft();
+            } else if (gpsState.status === 'paused') {
+                gpsState.status = 'recording';
+                updateGpsIndicatorsBadge();
+                refreshGpsUiTexts();
+                attachGeolocationWatch();
+                startChronometer();
+                saveGpsDraft();
+            }
+        }
+
+        function stopAndSaveGpsRide() {
+            const t = i18n[currentLang];
+            if (gpsState.status === 'recording' && gpsState.lastTickMs) {
+                const extraSec = Math.floor((Date.now() - gpsState.lastTickMs) / 1000);
+                if (extraSec > 0) gpsState.elapsedSec += extraSec;
+            }
+
+            gpsState.status = 'idle';
+            detachGeolocationWatch();
+            stopChronometer();
+
+            const finalDist = Math.round(gpsState.distanceKm * 100) / 100;
+            const finalElev = Math.round(gpsState.elevationGainM);
+            const finalDuration = secondsToDuration(gpsState.elapsedSec > 0 ? gpsState.elapsedSec : 1);
+            const savedTrack = gpsState.points.map(p => ({ lat: p.lat, lng: p.lng, alt: p.alt, ts: p.ts }));
+
+            const newRide = {
+                id: Date.now().toString(),
+                date: getTodayFormatted(),
+                activity: 'VTT',
+                location: '',
+                distance: finalDist,
+                elevation: finalElev,
+                duration: finalDuration,
+                ftp: '',
+                records: '',
+                route: '',
+                conditions: '',
+                it: 'Sec',
+                ic: 'Vent faible < 15',
+                itemp: 'Moyen 12-19',
+                ip: 'Pas de pluie',
+                track: savedTrack
+            };
+
+            rides.push(newRide);
+            saveRidesToStorage();
+
+            // Réinitialiser l'état GPS et le brouillon
+            gpsState = {
+                status: 'idle',
+                points: [],
+                distanceKm: 0,
+                elevationGainM: 0,
+                elapsedSec: 0,
+                lastTickMs: null,
+                lastAccuracyM: null
+            };
+            localStorage.removeItem(STORAGE_GPS_DRAFT);
+            updateGpsIndicatorsBadge();
+            updateGpsLiveStatsUI();
+            drawTrackOnMap([], false);
+            refreshGpsUiTexts();
+
+            populateYearFilter();
+            updateRecordsSection();
+            applyFilters();
+
+            closeGpsTracker();
+            setGpsNotice(t.gpsAutoSavedMsg, 'success');
+        }
+
+        function discardGpsRecording() {
+            gpsState = {
+                status: 'idle',
+                points: [],
+                distanceKm: 0,
+                elevationGainM: 0,
+                elapsedSec: 0,
+                lastTickMs: null,
+                lastAccuracyM: null
+            };
+            detachGeolocationWatch();
+            stopChronometer();
+            localStorage.removeItem(STORAGE_GPS_DRAFT);
+            updateGpsIndicatorsBadge();
+            updateGpsLiveStatsUI();
+            drawTrackOnMap([], false);
+            refreshGpsUiTexts();
         }
 
         // ==========================================
@@ -2401,7 +3214,6 @@
             Chart.defaults.color = '#94a3b8';
             Chart.defaults.font.family = 'Inter';
 
-            // Mini Chart 1 : Difficulté (anneau compact sans légende)
             const ctxDiff = document.getElementById('chartDifficulty').getContext('2d');
             chartDifficultyObj = new Chart(ctxDiff, {
                 type: 'doughnut',
@@ -2425,7 +3237,6 @@
                 }
             });
 
-            // Mini Chart 2 : Activités (anneau compact sans légende)
             const ctxAct = document.getElementById('chartActivity').getContext('2d');
             chartActivityObj = new Chart(ctxAct, {
                 type: 'doughnut',
@@ -2449,7 +3260,6 @@
                 }
             });
 
-            // Mini Chart 3 : Progression (aperçu épuré sans axes ni légende)
             const ctxHist = document.getElementById('chartHistory').getContext('2d');
             chartHistoryObj = new Chart(ctxHist, {
                 type: 'bar',
@@ -2473,7 +3283,6 @@
                 }
             });
 
-            // Chart Records Evo
             const ctxRec = document.getElementById('chartRecordsEvo').getContext('2d');
             chartRecordsEvoObj = new Chart(ctxRec, {
                 type: 'line',
@@ -2530,7 +3339,6 @@
                 }
             });
 
-            // Mise à jour Mini Tuile 1 : Difficulté
             chartDifficultyObj.data.datasets[0].data = countsDiff;
             chartDifficultyObj.update();
 
@@ -2542,7 +3350,6 @@
                 ? `${diffNames[maxDiffIdx]} (${countsDiff[maxDiffIdx]})`
                 : '-';
 
-            // Mise à jour Mini Tuile 2 : Activités
             const actKeys = ['VTT', 'Gravel', 'Route', 'Virtuel', 'VAE'];
             const actValues = actKeys.map(k => countsAct[k]);
             chartActivityObj.data.datasets[0].data = actValues;
@@ -2554,7 +3361,6 @@
                 ? `${actKeys[maxActIdx]} (${actValues[maxActIdx]})`
                 : '-';
 
-            // Mise à jour Mini Tuile 3 : Progression
             const sortedAsc = [...list].sort((a, b) => parseFlexibleDate(a.date) - parseFlexibleDate(b.date));
             const periodRides = filterRidesByProgressionPeriod(sortedAsc);
 
@@ -2821,6 +3627,7 @@
             if (id === 'rideModal' && !document.getElementById('rideId').value) {
                 document.getElementById('rideForm').reset();
                 document.getElementById('rideId').value = '';
+                document.getElementById('rideTrack').value = '';
                 document.getElementById('inputDate').value = getTodayFormatted();
                 document.getElementById('inputItemp').value = 'Moyen 12-19';
                 document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-orange-500"></i> <span>${t.modalNewTitle}</span>`;
@@ -2831,6 +3638,7 @@
         function closeModal(id) {
             if (id === 'rideModal') {
                 document.getElementById('rideId').value = '';
+                document.getElementById('rideTrack').value = '';
             }
             if (id === 'deleteConfirmModal') {
                 pendingDeleteId = null;
@@ -2843,6 +3651,15 @@
         function saveRide(e) {
             e.preventDefault();
             const id = document.getElementById('rideId').value || Date.now().toString();
+            const existingIndex = rides.findIndex(r => r.id === id);
+
+            let trackData = existingIndex > -1 ? rides[existingIndex].track : undefined;
+            const rawTrackField = document.getElementById('rideTrack').value;
+            if (rawTrackField) {
+                try {
+                    trackData = JSON.parse(rawTrackField);
+                } catch (err) {}
+            }
 
             const rideData = {
                 id,
@@ -2859,10 +3676,10 @@
                 it: document.getElementById('inputIT').value,
                 ic: document.getElementById('inputIC').value,
                 itemp: document.getElementById('inputItemp').value,
-                ip: document.getElementById('inputIP').value
+                ip: document.getElementById('inputIP').value,
+                ...(Array.isArray(trackData) ? { track: trackData } : {})
             };
 
-            const existingIndex = rides.findIndex(r => r.id === id);
             if (existingIndex > -1) {
                 rides[existingIndex] = rideData;
             } else {
@@ -2883,6 +3700,7 @@
             const t = i18n[currentLang];
 
             document.getElementById('rideId').value = ride.id;
+            document.getElementById('rideTrack').value = Array.isArray(ride.track) ? JSON.stringify(ride.track) : '';
             document.getElementById('inputDate').value = formatDisplayDate(ride.date);
             document.getElementById('inputActivity').value = ride.activity;
             document.getElementById('inputLocation').value = ride.location || '';
