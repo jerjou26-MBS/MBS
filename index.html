@@ -1,47 +1,137 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="My Bike Stats">
-    <link rel="manifest" href="./manifest.json">
-    <link rel="apple-touch-icon" href="./icon-192.png">
-    <title>My Bike Stats - Tableau de Bord Vélo</title>
+    <title>My Bike Stats - Suivi & Tableau de Bord Vélo</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Chart.js Zoom Plugin -->
-    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
-    <!-- SheetJS (XLSX) pour import/export Excel & CSV -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <!-- Leaflet (Carte OpenStreetMap / Itinéraire GPS) -->
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet (OpenStreetMap sans clé API) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js + Hammer.js + Plugin Zoom -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+    <!-- SheetJS pour import/export Excel XLSX & CSV -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        },
+                        darkbg: '#0f172a',
+                        darkcard: '#1e293b',
+                        darkborder: '#334155'
+                    }
+                }
+            }
+        }
+    </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body {
+        
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+        }
+
+        html, body {
+            height: 100dvh;
+            overflow: hidden;
             font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
+            padding-left: var(--sal);
+            padding-right: var(--sar);
         }
-        .card {
-            background-color: #1e293b;
-            border: 1px solid #334155;
-            border-radius: 0.75rem;
+
+        /* Header respectant la barre d'état smartphone */
+        header {
+            padding-top: max(0.5rem, var(--sat));
         }
+
+        /* Zone de défilement principale respectant la barre de navigation du bas */
+        #appScrollContainer {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding-bottom: calc(2rem + var(--sab));
+        }
+
+        /* Page détail plein écran d'un graphique */
+        #chartDetailView {
+            padding-top: max(0.5rem, var(--sat));
+            padding-bottom: max(1rem, var(--sab));
+            padding-left: var(--sal);
+            padding-right: var(--sar);
+        }
+
+        #chartDetailScroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding-bottom: calc(1.5rem + var(--sab));
+        }
+
+        /* Vue Itinéraire / GPS plein écran */
+        #gpsTrackerView {
+            padding-top: max(0.5rem, var(--sat));
+            padding-bottom: max(1rem, var(--sab));
+            padding-left: var(--sal);
+            padding-right: var(--sar);
+        }
+
+        #gpsTrackerScroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding-bottom: calc(1.5rem + var(--sab));
+        }
+
+        .leaflet-container {
+            background: #0f172a;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Modales et Drawer respectant les zones sûres */
+        .modal-safe {
+            padding-top: max(1rem, var(--sat));
+            padding-bottom: max(1rem, var(--sab));
+        }
+
+        .drawer-safe {
+            padding-top: calc(4.5rem + var(--sat));
+            padding-bottom: max(1.25rem, var(--sab));
+            padding-left: max(1rem, var(--sal));
+        }
+
+        /* Custom Scrollbar */
         ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+            width: 6px;
+            height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #0f172a;
+            background: rgba(15, 23, 42, 0.6);
         }
         ::-webkit-scrollbar-thumb {
             background: #334155;
@@ -50,736 +140,364 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #475569;
         }
-        .clickable-chart-card {
-            cursor: pointer;
-            transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .clickable-chart-card:hover {
-            transform: translateY(-2px);
-            border-color: #f97316;
-            box-shadow: 0 10px 25px -5px rgba(249, 115, 22, 0.12);
-        }
-        .sortable-th {
-            cursor: pointer;
-            user-select: none;
-            transition: color 0.15s ease, background-color 0.15s ease;
-        }
-        .sortable-th:hover {
-            color: #fb923c;
-            background-color: rgba(30, 41, 59, 0.8);
-        }
-        #gpsMapContainer {
-            width: 100%;
-            height: 340px;
-            z-index: 1;
-        }
-        .leaflet-container {
-            background: #0f172a;
-            font-family: 'Inter', sans-serif;
-        }
-        /* Mode plein écran dédié à l'itinéraire GPS */
-        #gpsTrackerView.gps-map-fullscreen {
-            padding: 0 !important;
-        }
-        #gpsTrackerView.gps-map-fullscreen #gpsTrackerScroll {
-            max-width: none !important;
-            height: 100vh;
-            padding: 0 !important;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        #gpsTrackerView.gps-map-fullscreen #gpsTopHeader,
-        #gpsTrackerView.gps-map-fullscreen #gpsNoticeBox,
-        #gpsTrackerView.gps-map-fullscreen #gpsStandardStatsGrid,
-        #gpsTrackerView.gps-map-fullscreen #gpsControlsPanel {
-            display: none !important;
-        }
-        #gpsTrackerView.gps-map-fullscreen #gpsMapCard {
-            flex: 1 1 auto;
-            border: none;
-            border-radius: 0;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-        }
-        #gpsTrackerView.gps-map-fullscreen #gpsMapContainer {
-            flex: 1 1 auto;
-            height: 100% !important;
-            min-height: 0;
-        }
-        #gpsTrackerView.gps-map-fullscreen #gpsHudBar {
-            display: flex !important;
-        }
     </style>
+    <link rel="manifest" href="manifest.json">
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 flex flex-col">
 
-    <!-- Menu latéral gauche (Drawer) -->
-    <div id="sideMenuBackdrop" onclick="closeSideMenu()" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-300"></div>
-
-    <aside id="sideMenu" class="fixed top-0 left-0 h-full w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800 z-50 transform -translate-x-full transition-transform duration-300 ease-out flex flex-col shadow-2xl">
-        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-            <div class="flex items-center space-x-2.5">
-                <div class="bg-orange-500/10 p-2 rounded-lg border border-orange-500/30">
-                    <i class="fa-solid fa-bicycle text-orange-500 text-lg"></i>
-                </div>
-                <div>
-                    <span class="font-bold text-sm tracking-tight text-white block">My Bike Stats</span>
-                    <span class="text-[11px] text-slate-400">Navigation &amp; Réglages</span>
-                </div>
-            </div>
-            <button onclick="closeSideMenu()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors" title="Fermer le menu">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-        </div>
-
-        <nav class="flex-1 overflow-y-auto p-3 space-y-1.5">
-            <button onclick="closeSideMenu(); openGpsTracker();" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-colors">
-                <span class="flex items-center space-x-3">
-                    <i class="fa-solid fa-location-dot w-4 text-center text-emerald-400"></i>
-                    <span data-i18n="gpsMenuItem">Itinéraire &amp; GPS</span>
-                </span>
-                <span id="drawerGpsBadge" class="hidden text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">GPS</span>
-            </button>
-
-            <button onclick="closeSideMenu(); openModal('rideModal');" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-orange-400 transition-colors">
-                <i class="fa-solid fa-plus w-4 text-center text-orange-400"></i>
-                <span data-i18n="newRide">Nouvelle Sortie</span>
-            </button>
-
-            <button onclick="closeSideMenu(); openModal('settingsModal');" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-orange-400 transition-colors">
-                <i class="fa-solid fa-sliders w-4 text-center text-slate-400"></i>
-                <span data-i18n="settingsTitle">Coeffs &amp; Références</span>
-            </button>
-
-            <div class="pt-3 mt-3 border-t border-slate-800">
-                <div class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Données &amp; Fichiers
-                </div>
-
-                <label class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-orange-400 cursor-pointer transition-colors">
-                    <i class="fa-solid fa-file-import w-4 text-center text-orange-400"></i>
-                    <span data-i18n="btnImport">Importer</span>
-                    <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls,.json" class="hidden" onchange="importData(event)">
-                </label>
-
-                <button onclick="closeSideMenu(); exportCSV();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-emerald-400 transition-colors">
-                    <i class="fa-solid fa-file-csv w-4 text-center text-emerald-400"></i>
-                    <span data-i18n="btnExportCsv">Exporter CSV</span>
-                </button>
-
-                <button onclick="closeSideMenu(); exportXLSX();" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-blue-400 transition-colors">
-                    <i class="fa-solid fa-file-excel w-4 text-center text-blue-400"></i>
-                    <span data-i18n="btnExportExcel">Exporter Excel</span>
-                </button>
-            </div>
-
-            <div class="pt-3 mt-3 border-t border-slate-800 px-3">
-                <div class="pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Langue / Language
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="drawerLangFr" onclick="setLanguage('fr')" class="py-2 px-3 rounded-lg text-xs font-semibold bg-orange-600/20 border border-orange-500 text-orange-300 transition-colors">
-                        🇫🇷 Français
+    <!-- Header / Navbar (z-50 pour rester au-dessus du tiroir et permettre de le replier via le bouton hamburger) -->
+    <header class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 z-50 shrink-0 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Bouton Menu Hamburger + Logo & Titre -->
+                <div class="flex items-center space-x-3">
+                    <button id="drawerToggleBtn" onclick="toggleSideMenu()" aria-label="Menu" class="bg-slate-800 hover:bg-slate-700 text-slate-200 p-2.5 rounded-xl border border-slate-700 transition-all active:scale-95 flex items-center justify-center shrink-0">
+                        <i id="drawerToggleIcon" class="fa-solid fa-bars text-base w-4 text-center"></i>
                     </button>
-                    <button id="drawerLangEn" onclick="setLanguage('en')" class="py-2 px-3 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 transition-colors">
-                        🇬🇧 English
+
+                    <img src="logo.png" onerror="this.style.display='none'" alt="My Bike Stats" class="w-10 h-10 rounded-xl object-cover shadow-lg shadow-orange-500/20 shrink-0">
+                    <div class="flex items-baseline flex-wrap">
+                        <span class="text-lg sm:text-xl font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">My Bike Stats</span>
+                        <span class="hidden sm:inline-block text-xs text-slate-400 ml-2 font-mono">v1.0</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Quick Actions -->
+                <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+                    <button onclick="openGpsTracker()" class="relative bg-slate-800 hover:bg-slate-700 text-emerald-300 px-3 py-2 rounded-xl text-sm font-semibold flex items-center space-x-1.5 border border-slate-700 transition-all active:scale-95" title="Itinéraire GPS">
+                        <i class="fa-solid fa-location-dot text-emerald-400"></i>
+                        <span class="hidden md:inline" data-i18n="gpsBtnLabel">Itinéraire</span>
+                        <span id="headerGpsDot" class="hidden w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                    </button>
+                    <button onclick="openModal('rideModal')" class="bg-orange-600 hover:bg-orange-500 text-white px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold flex items-center space-x-2 transition-all shadow-lg shadow-orange-600/30 active:scale-95">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="hidden sm:inline" data-i18n="newRide">Nouvelle sortie</span>
+                    </button>
+                    <button onclick="openModal('settingsModal')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl border border-slate-700 transition-all" title="Réglages">
+                        <i class="fa-solid fa-gear"></i>
                     </button>
                 </div>
-            </div>
-        </nav>
-
-        <div class="p-3 border-t border-slate-800 text-[11px] text-slate-500 text-center">
-            My Bike Stats • PWA Locale
-        </div>
-    </aside>
-
-    <!-- Header -->
-    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-            <div class="flex items-center space-x-2.5 min-w-0">
-                <button id="drawerToggleBtn" onclick="toggleSideMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-orange-400 p-2.5 rounded-lg border border-slate-700 transition-colors shrink-0" title="Menu">
-                    <i id="drawerToggleIcon" class="fa-solid fa-bars text-base"></i>
-                </button>
-                <button onclick="openGpsTracker()" class="relative bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 p-2.5 rounded-lg border border-emerald-500/30 transition-colors shrink-0" title="Itinéraire &amp; GPS">
-                    <i class="fa-solid fa-location-dot text-base"></i>
-                    <span id="headerGpsDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-                </button>
-                <div class="bg-orange-500/10 p-2 rounded-lg border border-orange-500/30 shrink-0">
-                    <i class="fa-solid fa-bicycle text-orange-500 text-xl"></i>
-                </div>
-                <div class="truncate">
-                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">My Bike Stats</h1>
-                </div>
-            </div>
-            <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
-                <button onclick="openModal('rideModal')" class="bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-2 rounded-lg text-sm font-medium flex items-center space-x-2 transition-colors shadow-lg shadow-orange-600/20">
-                    <i class="fa-solid fa-plus"></i>
-                    <span data-i18n="newRide">Nouvelle Sortie</span>
-                </button>
             </div>
         </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Backdrop du menu latéral -->
+    <div id="sideMenuBackdrop" onclick="closeSideMenu()" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-30 hidden opacity-0 transition-opacity duration-300"></div>
 
-        <!-- Section 1: Filtres d'Analyse (Repliable par défaut) -->
-        <section class="card overflow-hidden">
-            <button type="button" onclick="toggleCollapsible('analysisFiltersPanel', 'analysisFiltersChevron')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
-                <div class="flex items-center space-x-2 text-sm font-medium text-slate-300">
-                    <i class="fa-solid fa-filter text-orange-400"></i>
-                    <span data-i18n="analysisFilters">Filtrer les Données</span>
-                </div>
-                <i id="analysisFiltersChevron" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
-            </button>
-            <div id="analysisFiltersPanel" class="hidden px-4 pb-4 pt-2 border-t border-slate-800/80">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <select id="filterYear" onchange="applyFilters()" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 focus:ring-orange-500 focus:border-orange-500">
-                        <option value="ALL">Toutes les années</option>
-                    </select>
-                    <select id="filterMonth" onchange="applyFilters()" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 focus:ring-orange-500 focus:border-orange-500">
-                        <option value="ALL">Tous les mois</option>
-                        <option value="01">Janvier</option>
-                        <option value="02">Février</option>
-                        <option value="03">Mars</option>
-                        <option value="04">Avril</option>
-                        <option value="05">Mai</option>
-                        <option value="06">Juin</option>
-                        <option value="07">Juillet</option>
-                        <option value="08">Août</option>
-                        <option value="09">Septembre</option>
-                        <option value="10">Octobre</option>
-                        <option value="11">Novembre</option>
-                        <option value="12">Décembre</option>
-                    </select>
-                    <select id="filterActivity" onchange="applyFilters()" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 focus:ring-orange-500 focus:border-orange-500">
-                        <option value="ALL">Toutes activités</option>
-                        <option value="VTT">VTT</option>
-                        <option value="Gravel">Gravel</option>
-                        <option value="Route">Route</option>
-                        <option value="Virtuel">Virtuel</option>
-                        <option value="VAE">VAE</option>
-                    </select>
-                </div>
-            </div>
-        </section>
-
-        <!-- Section 2: KPI Summary Cards -->
-        <section class="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <div class="card p-4">
-                <div class="flex items-center justify-between text-slate-400 text-xs font-medium uppercase">
-                    <span data-i18n="kpiRides">Sorties</span>
-                    <i class="fa-solid fa-flag-checkered text-orange-400 text-sm"></i>
-                </div>
-                <div class="mt-2 flex items-baseline space-x-2">
-                    <span id="kpiCount" class="text-2xl font-bold text-white">0</span>
-                    <span class="text-xs text-slate-400" data-i18n="sessions">séances</span>
-                </div>
-            </div>
-
-            <div class="card p-4">
-                <div class="flex items-center justify-between text-slate-400 text-xs font-medium uppercase">
-                    <span data-i18n="kpiDist">Distance Totale</span>
-                    <i class="fa-solid fa-route text-orange-400 text-sm"></i>
-                </div>
-                <div class="mt-2 flex items-baseline space-x-1.5">
-                    <span id="kpiDistance" class="text-2xl font-bold text-white">0</span>
-                    <span class="text-xs text-slate-400">km</span>
-                </div>
-            </div>
-
-            <div class="card p-4">
-                <div class="flex items-center justify-between text-slate-400 text-xs font-medium uppercase">
-                    <span data-i18n="kpiElev">Dénivelé Positif</span>
-                    <i class="fa-solid fa-mountain text-amber-400 text-sm"></i>
-                </div>
-                <div class="mt-2 flex items-baseline space-x-1.5">
-                    <span id="kpiElevation" class="text-2xl font-bold text-white">0</span>
-                    <span class="text-xs text-slate-400">m</span>
-                </div>
-            </div>
-
-            <div class="card p-4">
-                <div class="flex items-center justify-between text-slate-400 text-xs font-medium uppercase">
-                    <span data-i18n="kpiSpeed">Moyenne Globale</span>
-                    <i class="fa-solid fa-gauge-high text-emerald-400 text-sm"></i>
-                </div>
-                <div class="mt-2 flex items-baseline space-x-1.5">
-                    <span id="kpiSpeed" class="text-2xl font-bold text-white">0.0</span>
-                    <span class="text-xs text-slate-400">km/h</span>
-                </div>
-            </div>
-
-            <div class="card p-4 col-span-2 md:col-span-1">
-                <div class="flex items-center justify-between text-slate-400 text-xs font-medium uppercase">
-                    <span data-i18n="kpiDiff">Difficulté Moy.</span>
-                    <i class="fa-solid fa-bolt text-rose-400 text-sm"></i>
-                </div>
-                <div class="mt-2 flex items-baseline space-x-1.5">
-                    <span id="kpiDiff" class="text-2xl font-bold text-white">0.0</span>
-                    <span class="text-xs text-slate-400">pts</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Section 3: Mini-Graphiques cliquables (ouvrent la page plein écran) -->
-        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div onclick="openChartDetail('difficulty')" class="card clickable-chart-card p-3.5 flex flex-col justify-between h-44">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-chart-pie text-orange-400 text-xs"></i>
-                        <span data-i18n="chartDiffTitle">Difficulté</span>
-                    </h2>
-                    <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500"></i>
-                </div>
-                <div class="relative flex-1 min-h-0 my-1 flex items-center justify-center">
-                    <canvas id="chartDifficulty"></canvas>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span id="miniDiffCenterVal" class="text-base font-bold text-white leading-none">0.0</span>
-                        <span class="text-[10px] text-slate-400 mt-0.5">pts</span>
-                    </div>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-1.5">
-                    <span id="miniDiffSubLeft" class="truncate">-</span>
-                    <span class="text-orange-400/90 font-medium shrink-0">Agrandir</span>
-                </div>
-            </div>
-
-            <div onclick="openChartDetail('activity')" class="card clickable-chart-card p-3.5 flex flex-col justify-between h-44">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-bicycle text-amber-400 text-xs"></i>
-                        <span data-i18n="chartActTitle">Activités</span>
-                    </h2>
-                    <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500"></i>
-                </div>
-                <div class="relative flex-1 min-h-0 my-1 flex items-center justify-center">
-                    <canvas id="chartActivity"></canvas>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span id="miniActCenterVal" class="text-base font-bold text-white leading-none">0</span>
-                        <span class="text-[10px] text-slate-400 mt-0.5">sorties</span>
-                    </div>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-1.5">
-                    <span id="miniActSubLeft" class="truncate">-</span>
-                    <span class="text-orange-400/90 font-medium shrink-0">Agrandir</span>
-                </div>
-            </div>
-
-            <div onclick="openChartDetail('progression')" class="card clickable-chart-card p-3.5 flex flex-col justify-between h-44">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-chart-column text-emerald-400 text-xs"></i>
-                        <span data-i18n="chartProgTitle">Progression</span>
-                    </h2>
-                    <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500"></i>
-                </div>
-                <div class="relative flex-1 min-h-0 my-1">
-                    <canvas id="chartHistory"></canvas>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-1.5 gap-2">
-                    <span id="miniProgMainVal" class="text-xs font-bold text-orange-400 shrink-0">0 km</span>
-                    <span id="miniProgSubLeft" class="truncate">-</span>
-                    <span class="text-orange-400/90 font-medium shrink-0">Agrandir</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Section 4: Synthèse des Records & Évolution Chronologique -->
-        <section class="card p-5 space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                <div class="flex items-center space-x-2.5">
-                    <i class="fa-solid fa-trophy text-amber-400 text-lg"></i>
-                    <h2 class="text-base font-semibold text-white" data-i18n="recordsSummaryTitle">Synthèse des Records</h2>
-                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30" data-i18n="autoRecordsBadge">Détection auto + manuelle</span>
-                </div>
-                <button type="button" onclick="toggleCollapsible('recordsFilterPanel', 'recordsFilterChevron')" class="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300 flex items-center space-x-2 transition-colors">
-                    <i class="fa-solid fa-filter text-amber-400"></i>
-                    <span data-i18n="recordsFilterToggle">Filtrer les Records</span>
-                    <i id="recordsFilterChevron" class="fa-solid fa-chevron-down text-slate-400 text-[10px] transition-transform duration-200"></i>
+    <!-- Menu latéral gauche dépliable vers la droite -->
+    <aside id="sideMenu" class="fixed top-0 left-0 bottom-0 w-72 max-w-[82vw] bg-slate-900 border-r border-slate-800 shadow-2xl z-40 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col justify-between drawer-safe pr-4">
+        <div class="space-y-2 overflow-y-auto">
+            <div class="px-3 py-2 flex items-center justify-between border-b border-slate-800/80 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400" data-i18n="menuTitle">Menu</span>
+                <button onclick="closeSideMenu()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
                 </button>
             </div>
 
-            <div id="recordsFilterPanel" class="hidden bg-slate-900/60 border border-slate-800 rounded-xl p-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <select id="recordFilterYear" onchange="refreshRecordsAndHistory()" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 focus:ring-amber-500 focus:border-amber-500">
-                        <option value="ALL">Toutes les années</option>
-                    </select>
-                    <select id="recordFilterActivity" onchange="refreshRecordsAndHistory()" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-2 focus:ring-amber-500 focus:border-amber-500">
-                        <option value="ALL">Toutes activités</option>
-                        <option value="VTT">VTT</option>
-                        <option value="Gravel">Gravel</option>
-                        <option value="Route">Route</option>
-                        <option value="Virtuel">Virtuel</option>
-                        <option value="VAE">VAE</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="overflow-x-auto rounded-lg border border-slate-800">
-                <table class="w-full text-left border-collapse text-sm">
-                    <thead>
-                        <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase bg-slate-900/80">
-                            <th class="py-3 px-4" data-i18n="colCriteria">Critère</th>
-                            <th class="py-3 px-4" data-i18n="colDate">Date</th>
-                            <th class="py-3 px-4" data-i18n="colLocation">Lieu</th>
-                            <th class="py-3 px-4" data-i18n="colActivity">Activité</th>
-                            <th class="py-3 px-4 text-center" data-i18n="colDiffShort">Difficulté</th>
-                            <th class="py-3 px-4 text-right" data-i18n="colDuration">Durée</th>
-                            <th class="py-3 px-4 text-right" data-i18n="colDistKm">Distance km</th>
-                            <th class="py-3 px-4 text-right" data-i18n="colAvgShort">Moy</th>
-                            <th class="py-3 px-4" data-i18n="colRoute">Parcours</th>
-                        </tr>
-                    </thead>
-                    <tbody id="recordsTableBody" class="divide-y divide-slate-800/70"></tbody>
-                </table>
-            </div>
-
-            <div class="pt-2">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                    <h3 class="text-sm font-semibold text-slate-200 flex items-center space-x-2">
-                        <i class="fa-solid fa-chart-line text-amber-400"></i>
-                        <span data-i18n="recordsEvoTitle">Évolution Chronologique des Records</span>
-                    </h3>
-                    <div class="flex items-center space-x-2">
-                        <label for="recordMetricSelect" class="text-xs text-slate-400" data-i18n="metricLabel">Critère :</label>
-                        <select id="recordMetricSelect" onchange="updateRecordsSection()" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-3 py-1.5 focus:ring-amber-500 focus:border-amber-500">
-                            <option value="distance" data-i18n="recDistOption">Plus grande distance (km)</option>
-                            <option value="duration" data-i18n="recDurOption">Durée la plus longue (h)</option>
-                            <option value="elevation" data-i18n="recElevOption">D+ max (m)</option>
-                            <option value="speed" data-i18n="recSpeedOption">Meilleure moyenne (km/h)</option>
-                            <option value="difficulty" data-i18n="recDiffOption">Difficulté max (pts)</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="h-64 bg-slate-900/50 rounded-xl border border-slate-800/80 p-3">
-                    <canvas id="chartRecordsEvo"></canvas>
-                </div>
-            </div>
-        </section>
-
-        <!-- Section 5: Rides History Table -->
-        <section class="card overflow-hidden">
-            <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <!-- Raccourci Itinéraire GPS -->
+            <button onclick="closeSideMenu(); openGpsTracker()" class="w-full flex items-center justify-between px-3 py-3 rounded-xl text-left text-slate-200 hover:bg-slate-800/80 hover:text-emerald-400 transition-colors">
                 <div class="flex items-center space-x-3">
-                    <h2 class="text-base font-semibold text-white" data-i18n="historyTitle">Historique des Sorties</h2>
-                    <span id="tableCount" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">0 sorties</span>
+                    <i class="fa-solid fa-location-dot text-emerald-400 w-5 text-center"></i>
+                    <span class="text-sm font-medium" data-i18n="gpsBtnLabel">Itinéraire</span>
                 </div>
-                <button id="clearAllRidesBtn" type="button" onclick="openClearAllRidesModal()" class="bg-red-950/50 hover:bg-red-900/60 disabled:opacity-40 disabled:pointer-events-none text-red-300 hover:text-red-200 border border-red-800/60 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1.5 transition-colors">
-                    <i class="fa-solid fa-trash-can"></i>
-                    <span data-i18n="btnClearAll">Tout supprimer</span>
-                </button>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase bg-slate-900/50">
-                            <th onclick="toggleSort('date')" class="sortable-th py-3 px-4">
-                                <div class="flex items-center space-x-1.5">
-                                    <span data-i18n="colDate">Date</span>
-                                    <span id="sort-icon-date" class="text-orange-400"><i class="fa-solid fa-sort-down"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('activity')" class="sortable-th py-3 px-4">
-                                <div class="flex items-center space-x-1.5">
-                                    <span data-i18n="colActivity">Activité</span>
-                                    <span id="sort-icon-activity" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('location')" class="sortable-th py-3 px-4">
-                                <div class="flex items-center space-x-1.5">
-                                    <span data-i18n="colLocRoute">Lieu / Parcours</span>
-                                    <span id="sort-icon-location" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('distance')" class="sortable-th py-3 px-4 text-right">
-                                <div class="flex items-center justify-end space-x-1.5">
-                                    <span data-i18n="colDistance">Distance</span>
-                                    <span id="sort-icon-distance" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('elevation')" class="sortable-th py-3 px-4 text-right">
-                                <div class="flex items-center justify-end space-x-1.5">
-                                    <span>D+</span>
-                                    <span id="sort-icon-elevation" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('duration')" class="sortable-th py-3 px-4 text-right">
-                                <div class="flex items-center justify-end space-x-1.5">
-                                    <span data-i18n="colDuration">Durée</span>
-                                    <span id="sort-icon-duration" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('avgSpeed')" class="sortable-th py-3 px-4 text-right">
-                                <div class="flex items-center justify-end space-x-1.5">
-                                    <span data-i18n="colAvg">Moyenne</span>
-                                    <span id="sort-icon-avgSpeed" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('ftp')" class="sortable-th py-3 px-4 text-right">
-                                <div class="flex items-center justify-end space-x-1.5">
-                                    <span>FTP</span>
-                                    <span id="sort-icon-ftp" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('difficulty')" class="sortable-th py-3 px-4 text-center">
-                                <div class="flex items-center justify-center space-x-1.5">
-                                    <span data-i18n="colScoreDiff">Score Diff.</span>
-                                    <span id="sort-icon-difficulty" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th onclick="toggleSort('conditions')" class="sortable-th py-3 px-4 text-center">
-                                <div class="flex items-center justify-center space-x-1.5">
-                                    <span data-i18n="colWeather">Météo / Terrain</span>
-                                    <span id="sort-icon-conditions" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
-                                </div>
-                            </th>
-                            <th class="py-3 px-4 text-center" data-i18n="colActions">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="ridesTableBody" class="divide-y divide-slate-800/60 text-sm"></tbody>
-                </table>
-            </div>
-        </section>
+                <span id="drawerGpsBadge" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">LIVE</span>
+            </button>
 
-    </main>
-
-    <!-- Vue Plein Écran : Itinéraire & Enregistrement GPS (avec Vitesse, Moyenne & Plein Écran) -->
-    <div id="gpsTrackerView" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md">
-        <div id="gpsTrackerScroll" class="max-w-5xl mx-auto min-h-full px-4 py-5 flex flex-col justify-between gap-4 overflow-y-auto">
-            <div class="space-y-4">
-                <div id="gpsTopHeader" class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <button type="button" onclick="closeGpsTracker()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-orange-400 px-3 py-2 rounded-xl border border-slate-700 text-sm font-medium flex items-center gap-2 transition-colors shrink-0">
-                            <i class="fa-solid fa-arrow-left"></i>
-                            <span data-i18n="btnBack">Retour</span>
-                        </button>
-                        <div class="min-w-0">
-                            <h2 id="gpsViewTitle" class="text-base sm:text-xl font-bold text-white flex items-center gap-2 truncate">
-                                <i class="fa-solid fa-location-dot text-emerald-400 shrink-0"></i>
-                                <span data-i18n="gpsViewTitle" class="truncate">Itinéraire &amp; GPS</span>
-                            </h2>
-                        </div>
-                    </div>
-                    <span id="gpsStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0">
-                        En attente
-                    </span>
+            <!-- Raccourci Langage : Français / Anglais -->
+            <div class="px-3 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
+                <div class="flex items-center space-x-3 text-slate-300 mb-2.5">
+                    <i class="fa-solid fa-language text-orange-400 w-5 text-center"></i>
+                    <span class="text-sm font-medium" data-i18n="menuLanguage">Langage</span>
                 </div>
-
-                <!-- Notice / Statut GPS -->
-                <div id="gpsNoticeBox" class="rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 text-slate-300">
-                    <div class="flex items-center gap-2">
-                        <i id="gpsNoticeIcon" class="fa-solid fa-circle-info text-sky-400 shrink-0"></i>
-                        <span id="gpsNoticeText">Prêt pour l'enregistrement GPS. Gardez l'écran actif si possible.</span>
-                    </div>
-                    <span id="gpsAccuracyLabel" class="font-mono text-[11px] text-slate-400 shrink-0">-</span>
-                </div>
-
-                <!-- Métriques temps réel standard (incluant Vitesse & Moyenne) -->
-                <div id="gpsStandardStatsGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div class="card p-3">
-                        <div class="text-[11px] text-slate-400 uppercase font-medium" data-i18n="gpsSpeedLabel">Vitesse</div>
-                        <div class="mt-1 flex items-baseline gap-1">
-                            <span id="gpsLiveSpeed" class="text-xl sm:text-2xl font-bold text-rose-400 font-mono">0.0</span>
-                            <span class="text-xs text-slate-400">km/h</span>
-                        </div>
-                    </div>
-                    <div class="card p-3">
-                        <div class="text-[11px] text-slate-400 uppercase font-medium" data-i18n="gpsAvgLabel">Moyenne</div>
-                        <div class="mt-1 flex items-baseline gap-1">
-                            <span id="gpsLiveAvgSpeed" class="text-xl sm:text-2xl font-bold text-cyan-400 font-mono">0.0</span>
-                            <span class="text-xs text-slate-400">km/h</span>
-                        </div>
-                    </div>
-                    <div class="card p-3">
-                        <div class="text-[11px] text-slate-400 uppercase font-medium" data-i18n="kpiDist">Distance</div>
-                        <div class="mt-1 flex items-baseline gap-1">
-                            <span id="gpsLiveDist" class="text-xl sm:text-2xl font-bold text-orange-400 font-mono">0.00</span>
-                            <span class="text-xs text-slate-400">km</span>
-                        </div>
-                    </div>
-                    <div class="card p-3">
-                        <div class="text-[11px] text-slate-400 uppercase font-medium" data-i18n="colDuration">Durée</div>
-                        <div class="mt-1">
-                            <span id="gpsLiveDuration" class="text-xl sm:text-2xl font-bold text-emerald-400 font-mono">00:00:00</span>
-                        </div>
-                    </div>
-                    <div class="card p-3 col-span-2 sm:col-span-1">
-                        <div class="text-[11px] text-slate-400 uppercase font-medium">D+</div>
-                        <div class="mt-1 flex items-baseline gap-1">
-                            <span id="gpsLiveElev" class="text-xl sm:text-2xl font-bold text-amber-400 font-mono">0</span>
-                            <span class="text-xs text-slate-400">m</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Carte Leaflet (avec sélecteur de couches + plein écran + HUD compact) -->
-                <div id="gpsMapCard" class="card overflow-hidden relative">
-                    <div id="gpsMapContainer"></div>
-
-                    <!-- Bouton Plein Écran flottant -->
-                    <button id="btnToggleGpsFullscreen" type="button" onclick="toggleGpsMapFullscreen()" class="absolute top-3 left-3 z-[400] bg-slate-900/90 hover:bg-slate-800 text-slate-100 hover:text-orange-400 px-2.5 py-2 rounded-lg border border-slate-700/90 shadow-lg flex items-center gap-1.5 text-xs font-medium backdrop-blur-xs transition-colors" title="Plein écran">
-                        <i id="gpsFullscreenIcon" class="fa-solid fa-expand"></i>
-                        <span class="hidden sm:inline" data-i18n="gpsFullscreen">Plein écran</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="drawerLangFr" onclick="setLanguage('fr')" class="flex items-center justify-center space-x-2 py-1.5 px-2.5 rounded-lg text-xs font-semibold border transition-all bg-orange-600/20 border-orange-500 text-orange-300">
+                        <svg viewBox="0 0 3 2" class="w-4 h-3 rounded-xs shrink-0">
+                            <rect width="1" height="2" x="0" fill="#002395"/>
+                            <rect width="1" height="2" x="1" fill="#ffffff"/>
+                            <rect width="1" height="2" x="2" fill="#ed2939"/>
+                        </svg>
+                        <span>Français</span>
                     </button>
-
-                    <!-- Bandeau HUD compact visible uniquement en mode plein écran (données en plus petit) -->
-                    <div id="gpsHudBar" class="hidden absolute bottom-3 left-3 right-3 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 shadow-2xl items-center justify-between gap-2">
-                        <div class="grid grid-cols-5 gap-1.5 sm:gap-3 flex-1 text-center">
-                            <div class="leading-tight">
-                                <div class="text-[9px] uppercase tracking-wider text-slate-400">Vit</div>
-                                <div class="text-xs font-bold font-mono text-rose-400"><span id="gpsHudSpeed">0.0</span><span class="text-[9px] text-slate-400 ml-0.5">km/h</span></div>
-                            </div>
-                            <div class="leading-tight">
-                                <div class="text-[9px] uppercase tracking-wider text-slate-400">Moy</div>
-                                <div class="text-xs font-bold font-mono text-cyan-400"><span id="gpsHudAvg">0.0</span><span class="text-[9px] text-slate-400 ml-0.5">km/h</span></div>
-                            </div>
-                            <div class="leading-tight">
-                                <div class="text-[9px] uppercase tracking-wider text-slate-400">Dist</div>
-                                <div class="text-xs font-bold font-mono text-orange-400"><span id="gpsHudDist">0.00</span><span class="text-[9px] text-slate-400 ml-0.5">km</span></div>
-                            </div>
-                            <div class="leading-tight">
-                                <div class="text-[9px] uppercase tracking-wider text-slate-400">Durée</div>
-                                <div id="gpsHudDuration" class="text-xs font-bold font-mono text-emerald-400">00:00:00</div>
-                            </div>
-                            <div class="leading-tight">
-                                <div class="text-[9px] uppercase tracking-wider text-slate-400">D+</div>
-                                <div class="text-xs font-bold font-mono text-amber-400"><span id="gpsHudElev">0</span><span class="text-[9px] text-slate-400 ml-0.5">m</span></div>
-                            </div>
-                        </div>
-                        <button id="btnExitGpsFullscreen" type="button" onclick="toggleGpsMapFullscreen(false)" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-orange-400 px-2 py-1.5 rounded-lg border border-slate-600 text-[11px] font-medium shrink-0 transition-colors" title="Quitter le plein écran">
-                            <i class="fa-solid fa-compress"></i>
-                        </button>
-                    </div>
+                    <button id="drawerLangEn" onclick="setLanguage('en')" class="flex items-center justify-center space-x-2 py-1.5 px-2.5 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                        <svg viewBox="0 0 60 30" class="w-4 h-3 rounded-xs shrink-0">
+                            <path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
+                            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
+                            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4"/>
+                            <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
+                            <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
+                        </svg>
+                        <span>English</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Contrôles d'enregistrement ou de consultation de trace -->
-            <div id="gpsControlsPanel" class="card p-4">
-                <div id="gpsRecordingControls" class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <button id="btnStartGps" type="button" onclick="startGpsRecording()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors">
-                            <i class="fa-solid fa-play"></i>
-                            <span data-i18n="gpsStart">Démarrer</span>
-                        </button>
-                        <button id="btnPauseGps" type="button" onclick="togglePauseGpsRecording()" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors">
-                            <i id="gpsPauseIcon" class="fa-solid fa-pause"></i>
-                            <span id="gpsPauseLabel" data-i18n="gpsPause">Pause</span>
-                        </button>
-                        <button id="btnStopSaveGps" type="button" onclick="stopAndSaveGpsRide()" disabled class="bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors">
-                            <i class="fa-solid fa-stop"></i>
-                            <span data-i18n="gpsStopSave">Stop &amp; Enregistrer</span>
-                        </button>
-                    </div>
+            <!-- Raccourci Paramètres -->
+            <button onclick="closeSideMenu(); openModal('settingsModal')" class="w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-left text-slate-200 hover:bg-slate-800/80 hover:text-orange-400 transition-colors">
+                <i class="fa-solid fa-gear text-orange-400 w-5 text-center"></i>
+                <span class="text-sm font-medium" data-i18n="menuSettings">Paramètres</span>
+            </button>
 
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="centerMapOnCurrentPos()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-medium border border-slate-700 flex items-center gap-1.5 transition-colors">
-                            <i class="fa-solid fa-crosshairs text-sky-400"></i>
-                            <span data-i18n="gpsCenter">Centrer</span>
-                        </button>
-                        <button id="btnDiscardGps" type="button" onclick="discardGpsRecording()" disabled class="bg-red-950/50 hover:bg-red-900/60 disabled:opacity-40 disabled:pointer-events-none text-red-300 px-3 py-2 rounded-xl text-xs font-medium border border-red-800/60 flex items-center gap-1.5 transition-colors">
-                            <i class="fa-solid fa-trash"></i>
-                            <span data-i18n="gpsDiscard">Ignorer</span>
-                        </button>
-                    </div>
-                </div>
+            <!-- Raccourci À propos -->
+            <button onclick="closeSideMenu(); openModal('aboutModal')" class="w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-left text-slate-200 hover:bg-slate-800/80 hover:text-orange-400 transition-colors">
+                <i class="fa-solid fa-circle-info text-sky-400 w-5 text-center"></i>
+                <span class="text-sm font-medium" data-i18n="menuAbout">À propos</span>
+            </button>
 
-                <div id="gpsInspectControls" class="hidden flex flex-wrap items-center justify-between gap-3">
-                    <div id="gpsInspectMeta" class="text-xs text-slate-400"></div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button id="btnInspectExportGpx" type="button" class="bg-sky-600 hover:bg-sky-500 disabled:opacity-40 disabled:pointer-events-none text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors">
-                            <i class="fa-solid fa-file-arrow-down"></i>
-                            <span data-i18n="gpsExportGpxBtn">Exporter GPX</span>
-                        </button>
-                        <button id="btnInspectEditRide" type="button" class="bg-slate-800 hover:bg-slate-700 text-orange-400 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition-colors">
-                            <i class="fa-solid fa-pen"></i>
-                            <span data-i18n="gpsEditRideBtn">Compléter / Modifier</span>
-                        </button>
-                    </div>
+            <!-- Raccourci Soutien au développeur -->
+            <button onclick="closeSideMenu(); openModal('supportModal')" class="w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-left text-slate-200 hover:bg-slate-800/80 hover:text-amber-400 transition-colors">
+                <i class="fa-solid fa-heart text-rose-500 w-5 text-center"></i>
+                <span class="text-sm font-medium" data-i18n="menuSupport">Soutien au développeur</span>
+            </button>
+
+            <!-- Lien de contact en fin de menu -->
+            <a href="mailto:MyBikeStats@gmail.com" onclick="closeSideMenu()" class="w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-left text-slate-200 hover:bg-slate-800/80 hover:text-orange-400 transition-colors">
+                <i class="fa-solid fa-envelope text-orange-400 w-5 text-center"></i>
+                <div class="min-w-0">
+                    <div class="text-sm font-medium" data-i18n="menuContact">Contact</div>
+                    <div class="text-[11px] text-slate-400 truncate">MyBikeStats@gmail.com</div>
                 </div>
-            </div>
+            </a>
         </div>
-    </div>
 
-    <!-- Vue Plein Écran : Détail Graphique -->
-    <div id="chartDetailView" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md">
-        <div id="chartDetailScroll" class="max-w-6xl mx-auto min-h-full px-4 py-5 flex flex-col justify-between gap-4 overflow-y-auto">
-            <div class="space-y-4">
-                <div class="flex items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <button type="button" onclick="closeChartDetail()" class="bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-orange-400 px-3 py-2 rounded-xl border border-slate-700 text-sm font-medium flex items-center gap-2 transition-colors shrink-0">
-                            <i class="fa-solid fa-arrow-left"></i>
-                            <span data-i18n="btnBack">Retour</span>
-                        </button>
-                        <h2 id="detailChartTitle" class="text-base sm:text-xl font-bold text-white flex items-center gap-2 truncate">
-                            <i id="detailChartIcon" class="fa-solid fa-chart-simple text-orange-400 shrink-0"></i>
-                            <span>Graphique</span>
-                        </h2>
-                    </div>
-                </div>
-
-                <!-- Contrôles spécifiques au graphique de Progression -->
-                <div id="detailProgressionControls" class="hidden space-y-2.5 bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <button type="button" data-metric="distance" onclick="toggleProgressionMetric('distance')" class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium border bg-orange-500/20 border-orange-500 text-orange-300 transition-colors" data-i18n="progFilterDist">Distance</button>
-                            <button type="button" data-metric="elevation" onclick="toggleProgressionMetric('elevation')" class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium border bg-sky-500/20 border-sky-500 text-sky-300 transition-colors" data-i18n="progFilterElev">D+</button>
-                            <button type="button" data-metric="duration" onclick="toggleProgressionMetric('duration')" class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 transition-colors" data-i18n="progFilterDur">Durée</button>
-                            <button type="button" data-metric="ftp" onclick="toggleProgressionMetric('ftp')" class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 transition-colors">FTP</button>
-                            <button type="button" data-metric="avgSpeed" onclick="toggleProgressionMetric('avgSpeed')" class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 transition-colors" data-i18n="progFilterAvg">Moyenne</button>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-1">
-                            <button type="button" data-period="1M" onclick="setProgressionPeriod('1M')" class="prog-period-btn px-2 py-1 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 transition-colors">1M</button>
-                            <button type="button" data-period="3M" onclick="setProgressionPeriod('3M')" class="prog-period-btn px-2 py-1 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 transition-colors">3M</button>
-                            <button type="button" data-period="6M" onclick="setProgressionPeriod('6M')" class="prog-period-btn px-2 py-1 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 transition-colors">6M</button>
-                            <button type="button" data-period="1Y" onclick="setProgressionPeriod('1Y')" class="prog-period-btn px-2 py-1 rounded-lg text-xs font-medium border bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200 transition-colors">1A</button>
-                            <button type="button" data-period="ALL" onclick="setProgressionPeriod('ALL')" class="prog-period-btn px-2 py-1 rounded-lg text-xs font-medium border bg-emerald-500/20 border-emerald-500 text-emerald-300 transition-colors" data-i18n="progPeriodAll">Tout</button>
-                            <button type="button" onclick="resetProgressionZoom()" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition-colors" title="Réinitialiser le zoom">
-                                <i class="fa-solid fa-rotate-left mr-1"></i><span data-i18n="progResetZoom">Reset</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Zone Graphique Agrandi -->
-                <div class="card p-4 h-[52vh] sm:h-[58vh] min-h-[300px]">
-                    <canvas id="detailChartCanvas"></canvas>
-                </div>
-            </div>
-
-            <!-- Résumé chiffré sous le graphique -->
-            <div id="detailChartSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <!-- Pied du menu avec Copyright -->
+        <div class="pt-3 border-t border-slate-800/80 px-3 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+            <span class="truncate">&copy; 2026 MBS46</span>
+            <span class="font-mono shrink-0">v1.0</span>
         </div>
-    </div>
+    </aside>
 
-    <!-- Modal Add/Edit Ride -->
-    <div id="rideModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="card max-w-2xl w-full p-6 space-y-5 relative my-8">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 id="modalTitle" class="text-lg font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-pen-to-square text-orange-500"></i>
-                    <span data-i18n="modalNewTitle">Enregistrer une Sortie Vélo</span>
-                </h3>
-                <button onclick="closeModal('rideModal')" class="text-slate-400 hover:text-white">
-                    <i class="fa-solid fa-xmark text-xl"></i>
+    <!-- Main Scrollable Container -->
+    <div id="appScrollContainer">
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+            <!-- Controls Bar / Collapsible Filters ("Filtrer les données") -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <button type="button" onclick="toggleCollapsible('mainFiltersPanel', 'mainFiltersChevron')" aria-expanded="false" aria-controls="mainFiltersPanel" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-800/50 transition-colors">
+                    <div class="flex items-center space-x-2.5 text-slate-200 font-medium text-sm">
+                        <i class="fa-solid fa-filter text-orange-500"></i>
+                        <span data-i18n="analysisFilters">Filtrer les données</span>
+                    </div>
+                    <i id="mainFiltersChevron" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
                 </button>
-            </div>
 
-            <form id="rideForm" onsubmit="saveRide(event)" class="space-y-4">
-                <input type="hidden" id="rideId">
-                <input type="hidden" id="rideTrack">
+                <div id="mainFiltersPanel" class="hidden px-4 pb-4 pt-2 border-t border-slate-800/80">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <!-- Année -->
+                        <div>
+                            <select id="filterYear" onchange="applyFilters()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-orange-500">
+                                <option value="ALL">Toutes les années</option>
+                            </select>
+                        </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblDate">Date *</label>
-                        <input type="text" id="inputDate" required placeholder="JJ/MM/AAAA" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                        <!-- Mois -->
+                        <div>
+                            <select id="filterMonth" onchange="applyFilters()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-orange-500">
+                                <option value="ALL">Tous les mois</option>
+                                <option value="01">Janvier</option>
+                                <option value="02">Février</option>
+                                <option value="03">Mars</option>
+                                <option value="04">Avril</option>
+                                <option value="05">Mai</option>
+                                <option value="06">Juin</option>
+                                <option value="07">Juillet</option>
+                                <option value="08">Août</option>
+                                <option value="09">Septembre</option>
+                                <option value="10">Octobre</option>
+                                <option value="11">Novembre</option>
+                                <option value="12">Décembre</option>
+                            </select>
+                        </div>
+
+                        <!-- Activité -->
+                        <div>
+                            <select id="filterActivity" onchange="applyFilters()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-orange-500">
+                                <option value="ALL">Toutes les activités</option>
+                                <option value="VTT">VTT</option>
+                                <option value="Gravel">Gravel</option>
+                                <option value="Route">Route</option>
+                                <option value="Virtuel">Virtuel</option>
+                                <option value="VAE">VAE</option>
+                            </select>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblActivity">Activité *</label>
-                        <select id="inputActivity" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                </div>
+            </section>
+
+            <!-- KPI Summary Cards -->
+            <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- Total Sorties -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group">
+                    <div class="absolute -right-2 -bottom-2 opacity-10 text-orange-500 text-6xl group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-hashtag"></i>
+                    </div>
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider" data-i18n="kpiRides">Sorties</span>
+                    <div class="mt-2">
+                        <span id="kpiCount" class="text-2xl sm:text-3xl font-bold text-white">0</span>
+                        <span class="text-xs text-slate-500 ml-1" data-i18n="sessions">sessions</span>
+                    </div>
+                </div>
+
+                <!-- Total Km -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group">
+                    <div class="absolute -right-2 -bottom-2 opacity-10 text-orange-500 text-6xl group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-route"></i>
+                    </div>
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider" data-i18n="kpiDist">Distance Total</span>
+                    <div class="mt-2">
+                        <span id="kpiDistance" class="text-2xl sm:text-3xl font-bold text-white">0</span>
+                        <span class="text-xs text-slate-500 ml-1">km</span>
+                    </div>
+                </div>
+
+                <!-- Total D+ -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group">
+                    <div class="absolute -right-2 -bottom-2 opacity-10 text-orange-500 text-6xl group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-mountain"></i>
+                    </div>
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider" data-i18n="kpiElev">Dénivelé D+</span>
+                    <div class="mt-2">
+                        <span id="kpiElevation" class="text-2xl sm:text-3xl font-bold text-white">0</span>
+                        <span class="text-xs text-slate-500 ml-1">m</span>
+                    </div>
+                </div>
+
+                <!-- Vitesse Moyenne -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group">
+                    <div class="absolute -right-2 -bottom-2 opacity-10 text-orange-500 text-6xl group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider" data-i18n="kpiSpeed">Vitesse Moy.</span>
+                    <div class="mt-2">
+                        <span id="kpiSpeed" class="text-2xl sm:text-3xl font-bold text-white">0.0</span>
+                        <span class="text-xs text-slate-500 ml-1">km/h</span>
+                    </div>
+                </div>
+
+                <!-- Score Difficulté Moy. -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group col-span-2 lg:col-span-1">
+                    <div class="absolute -right-2 -bottom-2 opacity-10 text-orange-500 text-6xl group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider" data-i18n="kpiDiff">Diff. Moyenne</span>
+                    <div class="mt-2">
+                        <span id="kpiDiff" class="text-2xl sm:text-3xl font-bold text-orange-400">0.0</span>
+                        <span class="text-xs text-slate-500 ml-1">pts</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section : Tuiles compactes cliquables (style dashboard) -->
+            <section class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <!-- Tuile 1 : Répartition par Difficulté -->
+                <div role="button" tabindex="0" onclick="openChartDetail('difficulty')" onkeydown="if(event.key==='Enter'||event.key===' ')openChartDetail('difficulty')"
+                    class="bg-slate-900 hover:bg-slate-900/80 border border-slate-800 hover:border-orange-500/50 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0">
+                                <i class="fa-solid fa-chart-pie text-xs"></i>
+                            </span>
+                            <h3 class="text-xs sm:text-sm font-semibold text-slate-200 leading-tight truncate" data-i18n="chartDiffTitle">Difficulté</h3>
+                        </div>
+                        <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500 group-hover:text-orange-400 transition-colors shrink-0 mt-1"></i>
+                    </div>
+
+                    <div class="relative h-28 sm:h-32 flex items-center justify-center my-1">
+                        <canvas id="chartDifficulty"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span id="miniDiffCenterVal" class="text-lg sm:text-xl font-bold text-white leading-none">0.0</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5">pts</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="miniDiffSubLeft" class="truncate">-</span>
+                        <span class="text-orange-400 font-medium shrink-0" data-i18n="tapToExpand">Agrandir</span>
+                    </div>
+                </div>
+
+                <!-- Tuile 2 : Répartition par Activité -->
+                <div role="button" tabindex="0" onclick="openChartDetail('activity')" onkeydown="if(event.key==='Enter'||event.key===' ')openChartDetail('activity')"
+                    class="bg-slate-900 hover:bg-slate-900/80 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                                <i class="fa-solid fa-bicycle text-xs"></i>
+                            </span>
+                            <h3 class="text-xs sm:text-sm font-semibold text-slate-200 leading-tight truncate" data-i18n="chartActTitle">Activités</h3>
+                        </div>
+                        <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500 group-hover:text-amber-400 transition-colors shrink-0 mt-1"></i>
+                    </div>
+
+                    <div class="relative h-28 sm:h-32 flex items-center justify-center my-1">
+                        <canvas id="chartActivity"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span id="miniActCenterVal" class="text-lg sm:text-xl font-bold text-white leading-none">0</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5" data-i18n="kpiRides">Sorties</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="miniActSubLeft" class="truncate">-</span>
+                        <span class="text-amber-400 font-medium shrink-0" data-i18n="tapToExpand">Agrandir</span>
+                    </div>
+                </div>
+
+                <!-- Tuile 3 : Progression -->
+                <div role="button" tabindex="0" onclick="openChartDetail('progression')" onkeydown="if(event.key==='Enter'||event.key===' ')openChartDetail('progression')"
+                    class="col-span-2 lg:col-span-1 bg-slate-900 hover:bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group">
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                                <i class="fa-solid fa-chart-column text-xs"></i>
+                            </span>
+                            <h3 class="text-xs sm:text-sm font-semibold text-slate-200 leading-tight truncate" data-i18n="chartProgTitle">Progression</h3>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span id="miniProgMainVal" class="text-sm sm:text-base font-bold text-white">0 km</span>
+                            <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px] text-slate-500 group-hover:text-emerald-400 transition-colors"></i>
+                        </div>
+                    </div>
+
+                    <div class="relative h-28 sm:h-32 my-1">
+                        <canvas id="chartHistory"></canvas>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px] text-slate-400">
+                        <span id="miniProgSubLeft" class="truncate">-</span>
+                        <span class="text-emerald-400 font-medium shrink-0" data-i18n="tapToExpand">Agrandir</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Synthèse des Records Section -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h3 class="text-base font-semibold text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-trophy text-amber-400"></i>
+                            <span data-i18n="recordsSummaryTitle">Synthèse des Records</span>
+                        </h3>
+                        <span class="text-[11px] bg-amber-500/10 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-medium" data-i18n="autoRecordsBadge">
+                            Détection auto + manuel
+                        </span>
+                    </div>
+
+                    <!-- Bouton dépliant pour les filtres dédiés aux Records -->
+                    <button type="button" onclick="toggleCollapsible('recordsFiltersPanel', 'recordsFiltersChevron')" aria-expanded="false" aria-controls="recordsFiltersPanel" class="self-start sm:self-auto bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-filter text-amber-400"></i>
+                        <span data-i18n="recordsFilterToggle">Filtrer les records</span>
+                        <i id="recordsFiltersChevron" class="fa-solid fa-chevron-down text-slate-400 text-[11px] transition-transform duration-200"></i>
+                    </button>
+                </div>
+
+                <!-- Panneau repliable des filtres dédiés aux Records -->
+                <div id="recordsFiltersPanel" class="hidden px-5 py-3.5 border-b border-slate-800 bg-slate-950/40">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <select id="recordFilterYear" onchange="refreshRecordsAndHistory()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-orange-500">
+                            <option value="ALL">Toutes les années</option>
+                        </select>
+                        <select id="recordFilterActivity" onchange="refreshRecordsAndHistory()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-orange-500">
+                            <option value="ALL">Toutes les activités</option>
                             <option value="VTT">VTT</option>
                             <option value="Gravel">Gravel</option>
                             <option value="Route">Route</option>
@@ -787,80 +505,492 @@
                             <option value="VAE">VAE</option>
                         </select>
                     </div>
+                </div>
+
+                <!-- Tableau des 5 Records -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3" data-i18n="colCriteria">Critère</th>
+                                <th class="px-4 py-3" data-i18n="colDate">Date</th>
+                                <th class="px-4 py-3" data-i18n="colLocation">Lieu</th>
+                                <th class="px-4 py-3" data-i18n="colActivity">Activité</th>
+                                <th class="px-4 py-3 text-center" data-i18n="colDiffShort">Difficulté</th>
+                                <th class="px-4 py-3 text-right">D+ m</th>
+                                <th class="px-4 py-3 text-right" data-i18n="colDuration">Durée</th>
+                                <th class="px-4 py-3 text-right" data-i18n="colDistKm">Distance km</th>
+                                <th class="px-4 py-3 text-right" data-i18n="colAvgShort">Moy</th>
+                                <th class="px-4 py-3" data-i18n="colRoute">Parcours</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTableBody" class="divide-y divide-slate-800/60">
+                            <!-- Dynamique -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Évolution des Records (Graphique) -->
+                <div class="p-5 border-t border-slate-800 bg-slate-950/30">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <h4 class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-trend-up text-amber-400"></i>
+                            <span data-i18n="recordsEvoTitle">Évolution chronologique des records</span>
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <label for="recordMetricSelect" class="text-xs text-slate-400" data-i18n="metricLabel">Critère :</label>
+                            <select id="recordMetricSelect" onchange="updateRecordsSection()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-orange-500">
+                                <option value="distance" data-i18n="recDistOption">Distance la plus longue (km)</option>
+                                <option value="duration" data-i18n="recDurOption">Durée la plus longue (h)</option>
+                                <option value="elevation" data-i18n="recElevOption">Dénivelé D+ max (m)</option>
+                                <option value="speed" data-i18n="recSpeedOption">Vitesse moyenne max (km/h)</option>
+                                <option value="difficulty" data-i18n="recDiffOption">Difficulté max (pts)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="relative h-56">
+                        <canvas id="chartRecordsEvo"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Table Section : Historique des Sorties -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-800/60 flex flex-wrap items-center justify-between gap-3 bg-slate-950/30">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Bouton Importer -->
+                        <label class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer border border-slate-700 transition-all">
+                            <i class="fa-solid fa-file-import text-orange-400"></i>
+                            <span data-i18n="btnImport">Importer</span>
+                            <input type="file" id="importFile" accept=".csv, .xlsx, .json" onchange="importData(event)" class="hidden">
+                        </label>
+
+                        <!-- Bouton Exporter CSV -->
+                        <button onclick="exportCSV()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 border border-slate-700 transition-all">
+                            <i class="fa-solid fa-file-csv text-emerald-400"></i>
+                            <span data-i18n="btnExportCsv">Export CSV</span>
+                        </button>
+
+                        <!-- Bouton Exporter XLSX -->
+                        <button onclick="exportXLSX()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 border border-slate-700 transition-all">
+                            <i class="fa-solid fa-file-excel text-emerald-500"></i>
+                            <span data-i18n="btnExportExcel">Export Excel</span>
+                        </button>
+
+                        <!-- Bouton Tout supprimer -->
+                        <button id="clearAllRidesBtn" onclick="openClearAllRidesModal()" class="bg-red-950/50 hover:bg-red-900/60 disabled:opacity-40 disabled:pointer-events-none text-red-300 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 border border-red-800/60 transition-all">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span data-i18n="btnClearAll">Tout supprimer</span>
+                        </button>
+                    </div>
+                    <span id="tableCount" class="text-xs bg-slate-800 text-slate-400 px-3 py-1 rounded-full border border-slate-700">0 sortie(s)</span>
+                </div>
+
+                <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+                    <h3 class="text-base font-semibold text-slate-200 flex items-center gap-2">
+                        <i class="fa-solid fa-list-ul text-orange-500"></i>
+                        <span data-i18n="historyTitle">Historique des Sorties</span>
+                    </h3>
+                </div>
+
+                <div class="max-h-[65vh] overflow-y-auto overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300 border-collapse">
+                        <thead class="sticky top-0 z-20 bg-slate-950 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800 select-none shadow-md">
+                            <tr>
+                                <th class="px-4 py-3 whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('date')" class="flex items-center gap-1.5 hover:text-white transition-colors uppercase">
+                                        <span data-i18n="colDate">Date</span>
+                                        <span id="sort-icon-date" class="text-orange-400"><i class="fa-solid fa-sort-down"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('activity')" class="flex items-center gap-1.5 hover:text-white transition-colors uppercase">
+                                        <span data-i18n="colActivity">Activité</span>
+                                        <span id="sort-icon-activity" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('location')" class="flex items-center gap-1.5 hover:text-white transition-colors uppercase">
+                                        <span data-i18n="colLocRoute">Lieu / Parcours</span>
+                                        <span id="sort-icon-location" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('distance')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
+                                        <span data-i18n="colDistance">Distance</span>
+                                        <span id="sort-icon-distance" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('elevation')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
+                                        <span>D+</span>
+                                        <span id="sort-icon-elevation" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('duration')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
+                                        <span data-i18n="colDuration">Durée</span>
+                                        <span id="sort-icon-duration" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('avgSpeed')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
+                                        <span data-i18n="colAvg">Moyenne</span>
+                                        <span id="sort-icon-avgSpeed" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-right whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('ftp')" class="inline-flex items-center justify-end gap-1.5 hover:text-white transition-colors uppercase ml-auto">
+                                        <span>FTP (W)</span>
+                                        <span id="sort-icon-ftp" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-center whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('difficulty')" class="inline-flex items-center justify-center gap-1.5 hover:text-white transition-colors uppercase">
+                                        <span data-i18n="colScoreDiff">Score Diff.</span>
+                                        <span id="sort-icon-difficulty" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-center whitespace-nowrap bg-slate-950">
+                                    <button onclick="toggleSort('conditions')" class="inline-flex items-center justify-center gap-1.5 hover:text-white transition-colors uppercase">
+                                        <span data-i18n="colWeather">Météo / Terrain</span>
+                                        <span id="sort-icon-conditions" class="text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                    </button>
+                                </th>
+                                <th class="px-4 py-3 text-center whitespace-nowrap bg-slate-950" data-i18n="colActions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ridesTableBody" class="divide-y divide-slate-800/60">
+                            <!-- Rows dynamically generated -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Vue Itinéraire / Enregistrement GPS en temps réel (Leaflet + OpenStreetMap) -->
+    <div id="gpsTrackerView" class="fixed inset-0 bg-slate-950 z-50 hidden flex flex-col">
+        <div class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shrink-0">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
+                <button type="button" onclick="closeGpsTracker()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-arrow-left text-orange-400"></i>
+                    <span data-i18n="btnBack">Retour</span>
+                </button>
+
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-location-dot text-emerald-400"></i>
+                    <h2 id="gpsViewTitle" class="text-sm sm:text-base font-bold text-white truncate" data-i18n="gpsViewTitle">Itinéraire & Enregistrement GPS</h2>
+                </div>
+
+                <span id="gpsStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0" data-i18n="gpsStatusIdle">
+                    En attente
+                </span>
+            </div>
+        </div>
+
+        <div id="gpsTrackerScroll" class="px-3 sm:px-6 py-3 sm:py-5">
+            <div class="max-w-5xl mx-auto space-y-3 sm:space-y-4">
+                <!-- Bandeau info / erreur GPS -->
+                <div id="gpsNoticeBox" class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i id="gpsNoticeIcon" class="fa-solid fa-circle-info text-sky-400 shrink-0"></i>
+                        <span id="gpsNoticeText" class="truncate" data-i18n="gpsNoticeDefault">Carte OpenStreetMap (Leaflet). Démarrez le GPS pour tracer l'itinéraire en temps réel.</span>
+                    </div>
+                    <span id="gpsAccuracyLabel" class="font-mono text-[11px] text-slate-400 shrink-0">-</span>
+                </div>
+
+                <!-- Carte interactive Leaflet -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl relative">
+                    <div id="gpsMapContainer" class="h-[44dvh] min-h-[240px] sm:h-[50dvh] w-full z-10"></div>
+                    <button type="button" onclick="centerMapOnCurrentPos()" title="Recentrer" class="absolute bottom-3 right-3 z-20 bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 w-9 h-9 rounded-xl shadow-lg flex items-center justify-center transition-all active:scale-95">
+                        <i class="fa-solid fa-crosshairs text-sky-400 text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Indicateurs temps réel -->
+                <div id="gpsLiveStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colDistance">Distance</div>
+                        <div class="mt-1 text-lg sm:text-xl font-bold text-orange-400"><span id="gpsLiveDist">0.00</span> <span class="text-xs font-normal text-slate-400">km</span></div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colDuration">Durée</div>
+                        <div id="gpsLiveDuration" class="mt-1 text-lg sm:text-xl font-bold font-mono text-white">00:00:00</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colAvg">Moyenne</div>
+                        <div class="mt-1 text-lg sm:text-xl font-bold text-emerald-400"><span id="gpsLiveSpeed">0.0</span> <span class="text-xs font-normal text-slate-400">km/h</span></div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400 uppercase">D+</div>
+                        <div class="mt-1 text-lg sm:text-xl font-bold text-sky-400"><span id="gpsLiveElev">0</span> <span class="text-xs font-normal text-slate-400">m</span></div>
+                    </div>
+                </div>
+
+                <!-- Contrôles d'enregistrement GPS -->
+                <div id="gpsRecordingControls" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button id="btnStartGps" type="button" onclick="startGpsRecording()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg shadow-emerald-600/25 transition-all active:scale-95">
+                            <i class="fa-solid fa-play"></i>
+                            <span data-i18n="gpsStart">Démarrer</span>
+                        </button>
+
+                        <button id="btnPauseGps" type="button" onclick="togglePauseGpsRecording()" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
+                            <i id="gpsPauseIcon" class="fa-solid fa-pause"></i>
+                            <span id="gpsPauseLabel" data-i18n="gpsPause">Pause</span>
+                        </button>
+
+                        <button id="btnStopSaveGps" type="button" onclick="stopAndSaveGpsRide()" disabled class="bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg shadow-orange-600/25 transition-all active:scale-95">
+                            <i class="fa-solid fa-flag-checkered"></i>
+                            <span data-i18n="gpsStopSave">Arrêter et enregistrer</span>
+                        </button>
+                    </div>
+
+                    <button id="btnDiscardGps" type="button" onclick="discardGpsRecording()" disabled class="bg-red-950/50 hover:bg-red-900/60 disabled:opacity-40 disabled:pointer-events-none text-red-300 border border-red-800/60 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-trash"></i>
+                        <span data-i18n="gpsDiscard">Annuler la trace</span>
+                    </button>
+                </div>
+
+                <!-- Barre de fermeture quand on visualise la trace d'une sortie enregistrée -->
+                <div id="gpsInspectControls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm text-slate-300">
+                        <span id="gpsInspectMeta" class="font-medium text-white">-</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btnInspectExportGpx" type="button" class="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 disabled:pointer-events-none text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-file-export"></i>
+                            <span data-i18n="gpsExportGpxBtn">Export GPX</span>
+                        </button>
+                        <button id="btnInspectEditRide" type="button" class="bg-orange-600 hover:bg-orange-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-pen"></i>
+                            <span data-i18n="gpsEditRideBtn">Compléter / Modifier</span>
+                        </button>
+                        <button type="button" onclick="closeGpsTracker()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all">
+                            <span data-i18n="btnClose">Fermer</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nouvelle page plein écran : Vue détaillée d'un graphique -->
+    <div id="chartDetailView" class="fixed inset-0 bg-slate-950 z-50 hidden flex flex-col">
+        <!-- Barre supérieure de la page graphique -->
+        <div class="bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shrink-0">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-12 sm:h-14 flex items-center justify-between gap-3">
+                <button type="button" onclick="closeChartDetail()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-arrow-left text-orange-400"></i>
+                    <span data-i18n="btnBack">Retour</span>
+                </button>
+
+                <div class="flex items-center gap-2 min-w-0">
+                    <i id="detailChartIcon" class="fa-solid fa-chart-pie text-orange-400"></i>
+                    <h2 id="detailChartTitle" class="text-sm sm:text-base font-bold text-white truncate">Graphique détaillé</h2>
+                </div>
+
+                <div class="w-16 hidden sm:block"></div>
+            </div>
+        </div>
+
+        <!-- Contenu scrollable de la page graphique -->
+        <div id="chartDetailScroll" class="px-3 sm:px-6 py-3 sm:py-5">
+            <div class="max-w-5xl mx-auto space-y-3 sm:space-y-4">
+                <!-- Contrôles spécifiques (affichés uniquement pour la vue Progression) -->
+                <div id="detailProgressionControls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-2.5 sm:space-y-3">
+                    <!-- Filtres multi-sélection -->
+                    <div id="progSeriesFilters" class="flex flex-wrap gap-1.5">
+                        <button type="button" data-metric="distance" onclick="toggleProgressionMetric('distance')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-orange-500/20 border-orange-500 text-orange-300">
+                            <i class="fa-solid fa-route mr-1"></i><span data-i18n="progFilterDist">Distance</span>
+                        </button>
+                        <button type="button" data-metric="elevation" onclick="toggleProgressionMetric('elevation')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-sky-500/20 border-sky-500 text-sky-300">
+                            <i class="fa-solid fa-mountain mr-1"></i><span data-i18n="progFilterElev">D+</span>
+                        </button>
+                        <button type="button" data-metric="duration" onclick="toggleProgressionMetric('duration')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-stopwatch mr-1"></i><span data-i18n="progFilterDur">Durée</span>
+                        </button>
+                        <button type="button" data-metric="ftp" onclick="toggleProgressionMetric('ftp')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-bolt mr-1"></i><span>FTP (W)</span>
+                        </button>
+                        <button type="button" data-metric="avgSpeed" onclick="toggleProgressionMetric('avgSpeed')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-gauge-high mr-1"></i><span data-i18n="progFilterAvg">Moyenne</span>
+                        </button>
+                    </div>
+
+                    <!-- Périodes rapides + Reset zoom -->
+                    <div id="progPeriodBar" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-period="1M" onclick="setProgressionPeriod('1M')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                1M
+                            </button>
+                            <button type="button" data-period="3M" onclick="setProgressionPeriod('3M')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                3M
+                            </button>
+                            <button type="button" data-period="6M" onclick="setProgressionPeriod('6M')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                6M
+                            </button>
+                            <button type="button" data-period="1Y" onclick="setProgressionPeriod('1Y')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                                1A
+                            </button>
+                            <button type="button" data-period="ALL" onclick="setProgressionPeriod('ALL')"
+                                class="prog-period-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-emerald-500/20 border-emerald-500 text-emerald-300">
+                                <span data-i18n="progPeriodAll">Tout</span>
+                            </button>
+                        </div>
+
+                        <button type="button" onclick="resetProgressionZoom()" title="Réinitialiser le zoom"
+                            class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition-all">
+                            <i class="fa-solid fa-magnifying-glass-minus mr-1"></i><span data-i18n="progResetZoom">Reset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Zone graphique agrandie -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-6 shadow-xl">
+                    <div class="relative h-[46dvh] min-h-[210px] sm:h-[52dvh] sm:min-h-[300px] landscape:h-[44dvh] landscape:min-h-[190px] max-h-[540px] w-full">
+                        <canvas id="detailChartCanvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Récapitulatif chiffré sous le graphique agrandi -->
+                <div id="detailChartSummary" class="grid grid-cols-4 gap-2 sm:gap-3">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal : Nouvelle / Édition de Sortie -->
+    <div id="rideModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative my-auto max-h-full overflow-y-auto">
+            <button onclick="closeModal('rideModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <h2 id="modalTitle" class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-orange-500"></i>
+                <span data-i18n="modalNewTitle">Enregistrer une sortie vélo</span>
+            </h2>
+
+            <form id="rideForm" onsubmit="saveRide(event)" class="space-y-4">
+                <input type="hidden" id="rideId">
+                <input type="hidden" id="rideTrack">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Date (Champ libre) -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblDate">Date *</label>
+                        <input type="text" id="inputDate" required placeholder="JJ/MM/AAAA" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
+                    </div>
+                    <!-- Activité -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblActivity">Activité *</label>
+                        <select id="inputActivity" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
+                            <option value="VTT">VTT</option>
+                            <option value="Gravel">Gravel</option>
+                            <option value="Route">Route</option>
+                            <option value="Virtuel">Virtuel</option>
+                            <option value="VAE">VAE</option>
+                        </select>
+                    </div>
+                    <!-- Lieu -->
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblLocation">Lieu</label>
-                        <input type="text" id="inputLocation" placeholder="ex: Puy, Vallée de Lot" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                        <input type="text" id="inputLocation" placeholder="ex: Puy" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Distance -->
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblDistance">Distance (km) *</label>
-                        <input type="number" step="0.01" id="inputDistance" required placeholder="25.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                        <input type="number" step="0.01" id="inputDistance" required placeholder="ex: 24.64" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
                     </div>
+                    <!-- D+ -->
                     <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblElevation">Dénivelé D+ (m) *</label>
-                        <input type="number" id="inputElevation" required placeholder="500" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblElevation">D+ (mètres) *</label>
+                        <input type="number" id="inputElevation" required placeholder="ex: 565" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
                     </div>
+                    <!-- Durée -->
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblDuration">Durée (HH:MM:SS) *</label>
-                        <input type="text" id="inputDuration" required placeholder="01:30:00" pattern="\d{1,2}:\d{2}:\d{2}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1">FTP (W)</label>
-                        <input type="number" id="inputFtp" placeholder="240" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                        <input type="text" id="inputDuration" required placeholder="01:45:07" pattern="^[0-9]{1,2}:[0-5][0-9](:[0-5][0-9])?$" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
                     </div>
                 </div>
 
+                <!-- FTP (W) & Records (Champs libres) -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblRecordsManual">Records (manuel, en plus de l'auto)</label>
-                        <input type="text" id="inputRecords" placeholder="ex: Segment KOM, PR montée..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                        <label class="block text-xs font-medium text-slate-400 mb-1">FTP (W)</label>
+                        <input type="text" id="inputFtp" placeholder="ex: 245" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblRoute">Parcours / Description</label>
-                        <input type="text" id="inputRoute" placeholder="ex: Théron - Cassagnes" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblRecordsManual">Records (manuel, en plus de l'auto)</label>
+                        <input type="text" id="inputRecords" placeholder="ex: KOM montée Cassagnes..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblWeather">Conditions Météo</label>
-                    <input type="text" id="inputConditions" placeholder="ex: PM - 12° - Soleil" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:ring-orange-500 focus:border-orange-500">
+                <!-- Parcours & Conditions -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblRoute">Parcours / Description</label>
+                        <input type="text" id="inputRoute" placeholder="ex: Théron - Cassagnes" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblWeather">Conditions météo</label>
+                        <input type="text" id="inputConditions" placeholder="ex: PM - 4° - Soleil" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-orange-500">
+                    </div>
                 </div>
 
-                <div class="border-t border-slate-800 pt-4">
-                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3" data-i18n="envFactors">Facteurs Environnementaux</h4>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- Facteurs d'effort -->
+                <div class="pt-2 border-t border-slate-800">
+                    <h4 class="text-xs font-semibold text-orange-400 uppercase tracking-wider mb-3" data-i18n="envFactors">Facteurs environnementaux</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <!-- IT -->
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" data-i18n="lblIT">IT (Terrain)</label>
-                            <select id="inputIT" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                            <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblIT">IT (Terrain)</label>
+                            <select id="inputIT" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-orange-500">
                                 <option value="Sec">Sec (1.0)</option>
                                 <option value="Gras">Gras (1.2)</option>
                                 <option value="Très Gras">Très Gras (1.4)</option>
                             </select>
                         </div>
+                        <!-- IC (Vent avec les plages) -->
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" data-i18n="lblIC">IC (Vent)</label>
-                            <select id="inputIC" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                            <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblIC">IC (Vent)</label>
+                            <select id="inputIC" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-orange-500">
                                 <option value="Vent faible < 15">Vent faible &lt; 15 (1.0)</option>
                                 <option value="Vent modéré 15-30">Vent modéré 15-30 (1.2)</option>
                                 <option value="Vent fort 30-50">Vent fort 30-50 (1.3)</option>
                                 <option value="Vent très fort >50">Vent très fort &gt;50 (1.5)</option>
                             </select>
                         </div>
+                        <!-- Itemp -->
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" data-i18n="lblItemp">Itemp (Temp.)</label>
-                            <select id="inputItemp" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
-                                <option value="Très Froid <5">Très Froid &lt;5 (1.4)</option>
-                                <option value="Froid 6-11">Froid 6-11 (1.25)</option>
-                                <option value="Moyen 12-19">Moyen 12-19 (1.0)</option>
-                                <option value="Chaud 20-28">Chaud 20-28 (1.25)</option>
-                                <option value="Très Chaud >28">Très Chaud &gt;28 (1.4)</option>
+                            <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblItemp">Itemp (Temp.)</label>
+                            <select id="inputItemp" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-orange-500">
+                                <option value="Très Froid <5">Très Froid &lt;5° (1.4)</option>
+                                <option value="Froid 6-11">Froid 6-11° (1.25)</option>
+                                <option value="Moyen 12-19">Moyen 12-19° (1.0)</option>
+                                <option value="Chaud 20-28">Chaud 20-28° (1.25)</option>
+                                <option value="Très Chaud >28">Très Chaud &gt;28° (1.4)</option>
                             </select>
                         </div>
+                        <!-- IP -->
                         <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" data-i18n="lblIP">IP (Pluie)</label>
-                            <select id="inputIP" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                            <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="lblIP">IP (Pluie)</label>
+                            <select id="inputIP" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-100 focus:outline-none focus:border-orange-500">
                                 <option value="Pas de pluie">Pas de pluie (1.0)</option>
                                 <option value="Pluie">Pluie (1.1)</option>
                                 <option value="Grosse Pluie">Grosse Pluie (1.3)</option>
@@ -870,164 +1000,342 @@
                 </div>
 
                 <div class="flex justify-end space-x-3 pt-4 border-t border-slate-800">
-                    <button type="button" onclick="closeModal('rideModal')" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition-colors" data-i18n="btnCancel">Annuler</button>
-                    <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium bg-orange-600 hover:bg-orange-500 text-white transition-colors" data-i18n="btnSave">Enregistrer</button>
+                    <button type="button" onclick="closeModal('rideModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800" data-i18n="btnCancel">Annuler</button>
+                    <button type="submit" class="bg-orange-600 hover:bg-orange-500 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-orange-600/30" data-i18n="btnSave">Enregistrer</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal Confirmation Suppression -->
-    <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="card max-w-md w-full p-6 space-y-5 relative">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 class="text-lg font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-triangle-exclamation text-red-500"></i>
-                    <span data-i18n="deleteModalTitle">Confirmer la suppression</span>
-                </h3>
-                <button onclick="cancelDeleteRide()" class="text-slate-400 hover:text-white">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
-            <p id="deleteModalText" class="text-sm text-slate-300 leading-relaxed">
-                Voulez-vous vraiment supprimer cette sortie ? Cette action est irréversible.
-            </p>
-            <div class="flex justify-end space-x-3 pt-2 border-t border-slate-800">
-                <button type="button" onclick="cancelDeleteRide()" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition-colors" data-i18n="btnCancel">Annuler</button>
-                <button type="button" onclick="confirmDeleteRide()" class="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center space-x-2">
-                    <i class="fa-solid fa-trash"></i>
-                    <span data-i18n="btnDelete">Supprimer</span>
-                </button>
-            </div>
-        </div>
-    </div>
+    <!-- Modal : Réglages -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative my-auto max-h-full overflow-y-auto">
+            <button onclick="closeModal('settingsModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
 
-    <!-- Modal Settings (Coefficients & Moyennes de Référence) -->
-    <div id="settingsModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="card max-w-lg w-full p-6 space-y-5 relative">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 class="text-lg font-bold text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-sliders text-orange-500"></i>
-                    <span data-i18n="settingsTitle">Coeffs &amp; Références</span>
-                </h3>
-                <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
+            <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-orange-500"></i>
+                <span data-i18n="settingsTitle">Réglages des Coeffs & Références</span>
+            </h2>
+            <p class="text-xs text-slate-400 mb-6" data-i18n="settingsDesc">Ajustez les vitesses de référence (Moy Ref) et les coefficients de pondération pour le calcul de difficulté.</p>
+
             <form onsubmit="saveSettings(event)" class="space-y-4">
-                <p class="text-xs text-slate-400" data-i18n="settingsDesc">Ajustez les vitesses de référence (Moy Réf) et les coefficients multiplicateurs pour le calcul de difficulté.</p>
-
                 <div class="space-y-3">
-                    <div class="grid grid-cols-3 gap-2 text-xs font-semibold text-slate-400 border-b border-slate-800 pb-1">
-                        <span>Activité</span>
-                        <span>Moy Réf (km/h)</span>
-                        <span>Coefficient</span>
+                    <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-sm font-semibold text-slate-200">VTT</span>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Moy Ref</label>
+                            <input type="number" step="0.1" id="cfgVttMoy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Coef</label>
+                            <input type="number" step="0.1" id="cfgVttCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 items-center">
-                        <span class="text-sm font-medium text-emerald-400">VTT</span>
-                        <input type="number" step="0.1" id="cfgVttMoy" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
-                        <input type="number" step="0.05" id="cfgVttCoef" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
+
+                    <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-sm font-semibold text-slate-200">Gravel</span>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Moy Ref</label>
+                            <input type="number" step="0.1" id="cfgGravelMoy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Coef</label>
+                            <input type="number" step="0.1" id="cfgGravelCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 items-center">
-                        <span class="text-sm font-medium text-amber-400">Gravel</span>
-                        <input type="number" step="0.1" id="cfgGravelMoy" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
-                        <input type="number" step="0.05" id="cfgGravelCoef" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
+
+                    <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-sm font-semibold text-slate-200">Route</span>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Moy Ref</label>
+                            <input type="number" step="0.1" id="cfgRouteMoy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Coef</label>
+                            <input type="number" step="0.1" id="cfgRouteCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 items-center">
-                        <span class="text-sm font-medium text-blue-400">Route</span>
-                        <input type="number" step="0.1" id="cfgRouteMoy" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
-                        <input type="number" step="0.05" id="cfgRouteCoef" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
+
+                    <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-sm font-semibold text-slate-200">Virtuel</span>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Moy Ref</label>
+                            <input type="number" step="0.1" id="cfgVirtuelMoy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Coef</label>
+                            <input type="number" step="0.1" id="cfgVirtuelCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 items-center">
-                        <span class="text-sm font-medium text-purple-400">Virtuel</span>
-                        <input type="number" step="0.1" id="cfgVirtuelMoy" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
-                        <input type="number" step="0.05" id="cfgVirtuelCoef" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
-                    </div>
-                    <div class="grid grid-cols-3 gap-2 items-center">
-                        <span class="text-sm font-medium text-cyan-400">VAE</span>
-                        <input type="number" step="0.1" id="cfgVaeMoy" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
-                        <input type="number" step="0.05" id="cfgVaeCoef" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-sm text-white">
+
+                    <div class="grid grid-cols-3 gap-2 items-center bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <span class="text-sm font-semibold text-slate-200">VAE</span>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Moy Ref</label>
+                            <input type="number" step="0.1" id="cfgVaeMoy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400">Coef</label>
+                            <input type="number" step="0.1" id="cfgVaeCoef" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex justify-between pt-4 border-t border-slate-800">
-                    <button type="button" onclick="resetDefaultSettings()" class="px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" data-i18n="btnResetDefault">Réinitialiser défauts</button>
-                    <div class="flex space-x-2">
-                        <button type="button" onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 transition-colors" data-i18n="btnCancel">Annuler</button>
-                        <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium bg-orange-600 hover:bg-orange-500 text-white transition-colors" data-i18n="btnSaveSettings">Enregistrer</button>
-                    </div>
+                <div class="flex justify-end space-x-3 pt-4 border-t border-slate-800">
+                    <button type="button" onclick="resetDefaultSettings()" class="mr-auto text-xs text-amber-500 hover:underline" data-i18n="btnResetDefault">Réinitialiser par défaut</button>
+                    <button type="button" onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800" data-i18n="btnCancel">Annuler</button>
+                    <button type="submit" class="bg-orange-600 hover:bg-orange-500 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-orange-600/30" data-i18n="btnSaveSettings">Sauvegarder</button>
                 </div>
             </form>
         </div>
     </div>
 
+	<!-- Modal : À propos -->
+	<div id="aboutModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
+		<div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative my-auto max-h-full overflow-y-auto">
+			<button onclick="closeModal('aboutModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
+				<i class="fa-solid fa-xmark text-xl"></i>
+			</button>
+
+			<div class="flex items-center space-x-3 mb-4">
+				<div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
+					<i class="fa-solid fa-bicycle text-lg"></i>
+				</div>
+				<div>
+					<h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
+					<p class="text-xs text-slate-400 font-mono">Version 1.0 &bull; &copy; 2026 MBS46</p>
+				</div>
+			</div>
+
+			<div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+				<p data-i18n="aboutIntro">
+					My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.
+				</p>
+
+				<div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2">
+					<h3 class="text-xs font-semibold uppercase tracking-wider text-orange-400" data-i18n="aboutFeaturesTitle">Fonctionnalités clés</h3>
+					<ul class="space-y-1.5 text-xs text-slate-300">
+						<li class="flex items-start gap-2">
+							<i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
+							<span data-i18n="aboutFeat1">Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.</span>
+						</li>
+						<li class="flex items-start gap-2">
+							<i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
+							<span data-i18n="aboutFeat2">Détection automatique et manuelle des records personnels avec suivi de leur évolution chronologique.</span>
+						</li>
+						<li class="flex items-start gap-2">
+							<i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
+							<span data-i18n="aboutFeat3">Stockage 100 % local sur votre appareil avec import et export complet aux formats CSV et Excel (.xlsx).</span>
+						</li>
+					</ul>
+				</div>
+
+				<div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
+					<h3 class="text-xs font-semibold uppercase tracking-wider text-orange-400" data-i18n="aboutImportTitle">Comment Importer des sorties ?</h3>
+					<p class="text-xs text-slate-300" data-i18n="aboutImportIntro">
+						Cette procédure permet de récupérer le modèle pour pouvoir importer une liste de sorties :
+					</p>
+					<ul class="space-y-2 text-xs text-slate-300 list-disc pl-4">
+						<li>
+							<span data-i18n="aboutImportStep1Prefix">Pour Importer des sorties à partir d’un fichier, enregistrer d’abord une sortie manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center justify-center align-middle bg-orange-600 text-white w-5 h-5 rounded-md shadow-sm shadow-orange-600/30 opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-plus text-[10px]"></i></button><span data-i18n="aboutImportStep1Middle"> en haut à droite), renseigner les champs, puis cliquer sur </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-csv text-emerald-400"></i><span data-i18n="btnExportCsv">Export CSV</span></button><span data-i18n="aboutImportStep1Or"> ou </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-excel text-emerald-500"></i><span data-i18n="btnExportExcel">Export Excel</span></button><span data-i18n="aboutImportStep1Suffix">.</span>
+						</li>
+						<li data-i18n="aboutImportStep2">Dans le fichier exporté, remplacer les données par les vôtres (sans modifier les en-têtes de la 1ère ligne), puis enregistrer le fichier.</li>
+						<li data-i18n="aboutImportStep3">Note : Attention, les dates doivent être au format Année/Mois/Jour (ex : 27 Novembre 2026 = 2026/11/27).</li>
+						<li>
+							<span data-i18n="aboutImportStep4Prefix">Dans l’app, supprimer la sortie créée manuellement (</span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center justify-center align-middle gap-1 bg-red-950/60 text-red-300 px-2 py-0.5 rounded-lg border border-red-800/60 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-trash-can"></i><span data-i18n="btnClearAll">Tout supprimer</span></button><span data-i18n="aboutImportStep4Suffix">).</span>
+						</li>
+						<li>
+							<span data-i18n="aboutImportStep5Prefix">Vous pouvez maintenant Importer ce fichier qui contient vos données (", </span><button type="button" disabled aria-disabled="true" tabindex="-1" class="inline-flex items-center align-middle gap-1 bg-slate-800 text-slate-200 px-2 py-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold opacity-85 pointer-events-none select-none mx-0.5"><i class="fa-solid fa-file-import text-orange-400"></i><span data-i18n="btnImport">Importer</span></button><span data-i18n="aboutImportStep5Suffix">).</span>
+						</li>
+					</ul>
+				</div>
+			</div>
+
+			<div class="flex items-center justify-between pt-5 mt-5 border-t border-slate-800">
+				<p class="text-[11px] text-slate-500" data-i18n="aboutRights">&copy; 2026 MBS46 — Tous droits réservés.</p>
+				<button type="button" onclick="closeModal('aboutModal')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2 rounded-xl text-sm font-semibold border border-slate-700" data-i18n="btnClose">Fermer</button>
+			</div>
+		</div>
+	</div>
+
+    <!-- Modal : Soutien au développeur -->
+    <div id="supportModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative my-auto max-h-full overflow-y-auto">
+            <button onclick="closeModal('supportModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="flex items-center space-x-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                    <i class="fa-solid fa-heart text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white" data-i18n="supportTitle">Soutenir le développeur</h2>
+                    <p class="text-xs text-slate-400" data-i18n="supportSubtitle">Aidez à faire évoluer My Bike Stats</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+                <p data-i18n="supportIntro">
+                    My Bike Stats est développé avec passion sur mon temps libre pour offrir aux cyclistes un outil simple, rapide et respectueux de vos données.
+                </p>
+
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-400" data-i18n="supportWaysTitle">Comment contribuer ?</h3>
+                    <div class="space-y-2.5 text-xs text-slate-300">
+                        <div class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-share-nodes text-orange-400 mt-0.5"></i>
+                            <span data-i18n="supportWay1">Partagez l'application autour de vous avec vos partenaires de sortie et votre club vélo.</span>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-comment-dots text-sky-400 mt-0.5"></i>
+                            <span data-i18n="supportWay2">Proposez vos idées d'amélioration ou signalez d'éventuels bugs pour enrichir les prochaines versions.</span>
+                        </div>
+                        <div class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-mug-hot text-amber-400 mt-0.5"></i>
+                            <span data-i18n="supportWay3">Offrez un café virtuel au développeur pour encourager la maintenance et les nouvelles fonctionnalités !</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-5 mt-5 border-t border-slate-800">
+                <button type="button" onclick="closeModal('supportModal')" class="bg-orange-600 hover:bg-orange-500 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-orange-600/30" data-i18n="btnThanks">Merci !</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal : Confirmation de suppression (sortie unique ou toute la liste) -->
+    <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden px-4 modal-safe">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onclick="cancelDeleteRide()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="flex items-center space-x-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h2 class="text-lg font-bold text-white" data-i18n="deleteModalTitle">Confirmer la suppression</h2>
+            </div>
+
+            <p id="deleteModalText" class="text-sm text-slate-300 mb-6 leading-relaxed">
+                Voulez-vous vraiment supprimer cette sortie ?
+            </p>
+
+            <div class="flex justify-end space-x-3">
+                <button type="button" onclick="cancelDeleteRide()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 border border-slate-700" data-i18n="btnCancel">
+                    Annuler
+                </button>
+                <button type="button" onclick="confirmDeleteRide()" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-red-600/30" data-i18n="btnDelete">
+                    Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script Logic -->
     <script>
-        const STORAGE_RIDES = 'velo_stats_rides_v1';
-        const STORAGE_SETTINGS = 'velo_stats_settings_v1';
-        const STORAGE_LANG = 'velo_stats_lang_v1';
-        const STORAGE_GPS_DRAFT = 'velo_stats_gps_draft_v1';
+        // Storage Keys
+        const STORAGE_RIDES = 'velostats_rides';
+        const STORAGE_SETTINGS = 'velostats_settings';
+        const STORAGE_LANG = 'velostats_lang';
+        const STORAGE_GPS_DRAFT = 'velostats_gps_draft';
 
         let currentLang = localStorage.getItem(STORAGE_LANG) || 'fr';
-        let activeDetailChartType = null;
         let isSideMenuOpen = false;
         let pendingDeleteId = null;
-        let deleteMode = 'single';
+        let deleteMode = 'single'; // 'single' | 'all'
+        let activeDetailChartType = null; // 'difficulty' | 'activity' | 'progression' | null
         let isGpsViewOpen = false;
         let inspectingRideId = null;
-        let isGpsMapFullscreen = false;
 
+        // Dictionnaire de traductions FR / EN
         const i18n = {
             fr: {
+                menuTitle: "Menu",
+                menuLanguage: "Langage",
+                menuSettings: "Paramètres",
+                menuAbout: "À propos",
+                menuSupport: "Soutien au développeur",
+                menuContact: "Contact",
+                aboutRights: "© 2026 MBS46 — Tous droits réservés.",
+                aboutTitle: "À propos de My Bike Stats",
+                aboutIntro: "My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.",
+                aboutFeaturesTitle: "Fonctionnalités clés",
+                aboutFeat1: "Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.",
+                aboutFeat2: "Détection automatique et manuelle des records personnels avec suivi de leur évolution chronologique.",
+                aboutFeat3: "Stockage 100 % local sur votre appareil avec import et export complet aux formats CSV et Excel (.xlsx).",
+                aboutImportTitle: "Comment Importer des sorties ?",
+                aboutImportIntro: "Cette procédure permet de récupérer le modèle pour pouvoir importer une liste de sorties :",
+                aboutImportStep1Prefix: "Pour Importer des sorties à partir d’un fichier, enregistrer d’abord une sortie manuellement (",
+                aboutImportStep1Middle: " en haut à droite), renseigner les champs, puis cliquer sur ",
+                aboutImportStep1Or: " ou ",
+                aboutImportStep1Suffix: ".",
+                aboutImportStep2: "Dans le fichier exporté, remplacer les données par les vôtres (sans modifier les en-têtes de la 1ère ligne), puis enregistrer le fichier.",
+                aboutImportStep3: "Note : Attention, les dates doivent être au format Année/Mois/Jour (ex : 27 Novembre 2026 = 2026/11/27).",
+                aboutImportStep4Prefix: "Dans l’app, supprimer la sortie créée manuellement (",
+                aboutImportStep4Suffix: ").",
+                aboutImportStep5Prefix: "Vous pouvez maintenant Importer ce fichier qui contient vos données (",
+                aboutImportStep5Suffix: ").",
+                supportTitle: "Soutenir le développeur",
+                supportSubtitle: "Aidez à faire évoluer My Bike Stats",
+                supportIntro: "My Bike Stats est développé avec passion sur mon temps libre pour offrir aux cyclistes un outil simple, rapide et respectueux de vos données.",
+                supportWaysTitle: "Comment contribuer ?",
+                supportWay1: "Partagez l'application autour de vous avec vos partenaires de sortie et votre club vélo.",
+                supportWay2: "Proposez vos idées d'amélioration ou signalez d'éventuels bugs pour enrichir les prochaines versions.",
+                supportWay3: "Offrez un café virtuel au développeur pour encourager la maintenance et les nouvelles fonctionnalités !",
+                btnClose: "Fermer",
                 btnBack: "Retour",
-                gpsMenuItem: "Itinéraire & GPS",
-                gpsViewTitle: "Itinéraire & GPS",
-                gpsTrackTitle: "Trace GPS de la sortie",
-                gpsSpeedLabel: "Vitesse",
-                gpsAvgLabel: "Moyenne",
-                gpsFullscreen: "Plein écran",
-                gpsCenter: "Centrer",
+                btnThanks: "Merci !",
+                tapToExpand: "Agrandir",
+                gpsBtnLabel: "Itinéraire",
+                gpsViewTitle: "Itinéraire & Enregistrement GPS",
+                gpsTrackTitle: "Tracé GPS de la sortie",
                 gpsStatusIdle: "En attente",
                 gpsStatusRecording: "Enregistrement",
                 gpsStatusPaused: "En pause",
-                gpsStatusTrack: "Trace enregistrée",
-                gpsNoticeDefault: "Prêt pour l'enregistrement GPS. Gardez l'écran actif si possible.",
-                gpsNoticeRecording: "Enregistrement GPS actif. Gardez l'écran éveillé si possible pour un suivi régulier.",
-                gpsNoticePaused: "Enregistrement en pause. Reprenez ou arrêtez pour sauvegarder la sortie.",
-                gpsNoticeTrack: "Affichage de la trace GPS enregistrée pour cette sortie.",
-                gpsNoticeNoHttps: "Le GPS nécessite HTTPS (ou localhost) sur mobile.",
+                gpsStatusTrack: "Tracé enregistré",
+                gpsNoticeDefault: "Carte OpenStreetMap (Leaflet). Démarrez le GPS pour tracer l'itinéraire en temps réel.",
+                gpsNoticeRecording: "GPS actif : gardez l'écran allumé si possible pour un tracé régulier.",
+                gpsNoticePaused: "Enregistrement en pause. Reprenez ou arrêtez pour enregistrer la sortie.",
+                gpsNoticeTrack: "Affichage de la trace enregistrée pour cette sortie.",
+                gpsNoticeNoHttps: "Le GPS nécessite HTTPS (ou localhost) pour fonctionner sur smartphone.",
                 gpsNoticeUnsupported: "La géolocalisation n'est pas supportée par ce navigateur.",
-                gpsNoticeDenied: "Autorisation de localisation refusée ou indisponible.",
+                gpsNoticeDenied: "Autorisation GPS refusée ou indisponible.",
                 gpsStart: "Démarrer",
                 gpsPause: "Pause",
                 gpsResume: "Reprendre",
-                gpsStopSave: "Stop & Enregistrer",
-                gpsDiscard: "Ignorer",
-                gpsExportGpxBtn: "Exporter GPX",
+                gpsStopSave: "Arrêter et enregistrer",
+                gpsDiscard: "Annuler la trace",
+                gpsExportGpxBtn: "Export GPX",
                 gpsEditRideBtn: "Compléter / Modifier",
                 gpsAutoSavedMsg: "Sortie GPS enregistrée dans l'historique. Vous pouvez la compléter via l'icône modifier.",
                 gpsNoPointsMsg: "Aucun point GPS enregistré pour cette sortie.",
-                viewMapBtnTitle: "Voir le tracé sur la carte",
+                viewMapBtnTitle: "Voir l'itinéraire sur la carte",
                 deleteModalTitle: "Confirmer la suppression",
                 btnDelete: "Supprimer",
                 btnClearAll: "Tout supprimer",
                 clearAllConfirmText: "Voulez-vous vraiment supprimer TOUTES les sorties ({count} sortie(s)) ? Cette action est irréversible.",
-                newRide: "Nouvelle Sortie",
-                analysisFilters: "Filtrer les Données",
-                recordsFilterToggle: "Filtrer les Records",
+                newRide: "Nouvelle sortie",
+                analysisFilters: "Filtrer les données",
+                recordsFilterToggle: "Filtrer les records",
                 allYears: "Toutes les années",
                 allMonths: "Tous les mois",
-                allActivities: "Toutes activités",
+                allActivities: "Toutes les activités",
                 months: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
                 kpiRides: "Sorties",
-                sessions: "séances",
-                kpiDist: "Distance Totale",
-                kpiElev: "Dénivelé Positif",
-                kpiSpeed: "Moyenne Globale",
-                kpiDiff: "Difficulté Moy.",
+                sessions: "sessions",
+                kpiDist: "Distance Total",
+                kpiElev: "Dénivelé D+",
+                kpiSpeed: "Vitesse Moy.",
+                kpiDiff: "Diff. Moyenne",
                 chartDiffTitle: "Difficulté",
-                chartDiffFullTitle: "Répartition Difficulté",
+                chartDiffFullTitle: "Répartition par Difficulté",
                 chartActTitle: "Activités",
-                chartActFullTitle: "Répartition Activités",
+                chartActFullTitle: "Répartition par Activité",
                 chartProgTitle: "Progression",
                 progFilterDist: "Distance",
                 progFilterElev: "D+",
@@ -1039,7 +1347,7 @@
                 chartFtpLabel: "FTP (W)",
                 chartAvgLabel: "Moyenne (km/h)",
                 recordsSummaryTitle: "Synthèse des Records",
-                autoRecordsBadge: "Détection auto + manuelle",
+                autoRecordsBadge: "Détection auto + manuel",
                 autoRecKm: "Record Distance",
                 autoRecDur: "Record Durée",
                 autoRecElev: "Record D+",
@@ -1054,12 +1362,12 @@
                 colDistKm: "Distance km",
                 colAvgShort: "Moy",
                 colRoute: "Parcours",
-                recordsEvoTitle: "Évolution Chronologique des Records",
+                recordsEvoTitle: "Évolution chronologique des records",
                 metricLabel: "Critère :",
-                recDistOption: "Plus grande distance (km)",
+                recDistOption: "Distance la plus longue (km)",
                 recDurOption: "Durée la plus longue (h)",
-                recElevOption: "D+ max (m)",
-                recSpeedOption: "Meilleure moyenne (km/h)",
+                recElevOption: "Dénivelé D+ max (m)",
+                recSpeedOption: "Vitesse moyenne max (km/h)",
                 recDiffOption: "Difficulté max (pts)",
                 recRowKm: "Km",
                 recRowDur: "Durée",
@@ -1067,8 +1375,8 @@
                 recRowAvg: "Moy",
                 recRowDiff: "Diff",
                 btnImport: "Importer",
-                btnExportCsv: "Exporter CSV",
-                btnExportExcel: "Exporter Excel",
+                btnExportCsv: "Export CSV",
+                btnExportExcel: "Export Excel",
                 historyTitle: "Historique des Sorties",
                 colLocRoute: "Lieu / Parcours",
                 colDistance: "Distance",
@@ -1076,30 +1384,30 @@
                 colScoreDiff: "Score Diff.",
                 colWeather: "Météo / Terrain",
                 colActions: "Actions",
-                ridesCountSuffix: "sorties",
+                ridesCountSuffix: "sortie(s)",
                 noRidesFound: "Aucune sortie trouvée pour ces filtres.",
-                modalNewTitle: "Enregistrer une Sortie Vélo",
-                modalEditTitle: "Modifier la Sortie",
+                modalNewTitle: "Enregistrer une sortie vélo",
+                modalEditTitle: "Modifier la sortie",
                 lblDate: "Date *",
                 lblActivity: "Activité *",
                 lblLocation: "Lieu",
                 lblDistance: "Distance (km) *",
-                lblElevation: "Dénivelé D+ (m) *",
+                lblElevation: "D+ (mètres) *",
                 lblDuration: "Durée (HH:MM:SS) *",
                 lblRecordsManual: "Records (manuel, en plus de l'auto)",
                 lblRoute: "Parcours / Description",
-                lblWeather: "Conditions Météo",
-                envFactors: "Facteurs Environnementaux",
+                lblWeather: "Conditions météo",
+                envFactors: "Facteurs environnementaux",
                 lblIT: "IT (Terrain)",
                 lblIC: "IC (Vent)",
                 lblItemp: "Itemp (Temp.)",
                 lblIP: "IP (Pluie)",
                 btnCancel: "Annuler",
                 btnSave: "Enregistrer",
-                settingsTitle: "Coeffs & Références",
-                settingsDesc: "Ajustez les vitesses de référence (Moy Réf) et les coefficients multiplicateurs pour le calcul de difficulté.",
-                btnResetDefault: "Réinitialiser défauts",
-                btnSaveSettings: "Enregistrer",
+                settingsTitle: "Réglages des Coeffs & Références",
+                settingsDesc: "Ajustez les vitesses de référence (Moy Ref) et les coefficients de pondération pour le calcul de difficulté.",
+                btnResetDefault: "Réinitialiser par défaut",
+                btnSaveSettings: "Sauvegarder",
                 diffEasy: "Facile",
                 diffMod: "Modéré",
                 diffHard: "Difficile",
@@ -1107,27 +1415,58 @@
                 chartDiffLabels: ['Facile (<5)', 'Modéré (5-10)', 'Difficile (10-15)', 'Très Difficile (>15)'],
                 chartDistLabel: "Distance (km)",
                 chartElevLabel: "D+ (m)",
-                chartRecEvoLabel: "Record Cumulé",
+                chartRecEvoLabel: "Record cumulé",
                 alertNoExport: "Aucune sortie à exporter !",
-                alertImportEmpty: "Le fichier d'importation est vide ou mal formaté.",
+                alertImportEmpty: "Fichier d'import vide ou format invalide.",
                 alertImportSuccess: "nouvelle(s) sortie(s) importée(s) avec succès !",
                 alertImportError: "Erreur lors de la lecture du fichier d'importation."
             },
             en: {
+                menuTitle: "Menu",
+                menuLanguage: "Language",
+                menuSettings: "Settings",
+                menuAbout: "About",
+                menuSupport: "Support the Developer",
+                menuContact: "Contact",
+                aboutRights: "© 2026 MBS46 — All rights reserved.",
+                aboutTitle: "About My Bike Stats",
+                aboutIntro: "My Bike Stats is a personal dashboard designed to track, analyze, and compare your cycling rides (MTB, Gravel, Road, Virtual, and E-Bike) independently.",
+                aboutFeaturesTitle: "Key Features",
+                aboutFeat1: "Automatic difficulty score calculation taking into account distance, elevation gain (D+), average speed, bike type, and weather/terrain conditions.",
+                aboutFeat2: "Automatic and manual personal records detection with chronological progression tracking.",
+                aboutFeat3: "100% local storage on your device with full import and export in CSV and Excel (.xlsx) formats.",
+                aboutImportTitle: "How to Import Rides?",
+                aboutImportIntro: "This procedure lets you get the template to import a list of rides:",
+                aboutImportStep1Prefix: "To import rides from a file, first log a ride manually (",
+                aboutImportStep1Middle: " in the top right), fill in the fields, then click ",
+                aboutImportStep1Or: " or ",
+                aboutImportStep1Suffix: ".",
+                aboutImportStep2: "In the exported file, replace the data with yours (without modifying the headers on row 1), then save the file.",
+                aboutImportStep3: "Note: Be careful, dates must be in Year/Month/Day format (e.g., November 27, 2026 = 2026/11/27).",
+                aboutImportStep4Prefix: "In the app, delete the manually created ride (",
+                aboutImportStep4Suffix: ").",
+                aboutImportStep5Prefix: "You can now import this file containing your data (",
+                aboutImportStep5Suffix: ").",
+                supportTitle: "Support the Developer",
+                supportSubtitle: "Help My Bike Stats grow",
+                supportIntro: "My Bike Stats is passionately developed in my spare time to provide cyclists with a simple, fast, and privacy-friendly tool.",
+                supportWaysTitle: "How to contribute?",
+                supportWay1: "Share the app with your riding buddies and local cycling club.",
+                supportWay2: "Suggest new feature ideas or report bugs to help improve upcoming releases.",
+                supportWay3: "Buy the developer a virtual coffee to encourage ongoing maintenance and new features!",
+                btnClose: "Close",
                 btnBack: "Back",
-                gpsMenuItem: "Route & GPS",
-                gpsViewTitle: "Route & GPS",
+                btnThanks: "Thank you!",
+                tapToExpand: "Expand",
+                gpsBtnLabel: "Route",
+                gpsViewTitle: "Route & Live GPS Recorder",
                 gpsTrackTitle: "Saved GPS Route",
-                gpsSpeedLabel: "Speed",
-                gpsAvgLabel: "Avg Speed",
-                gpsFullscreen: "Fullscreen",
-                gpsCenter: "Center",
                 gpsStatusIdle: "Idle",
                 gpsStatusRecording: "Recording",
                 gpsStatusPaused: "Paused",
                 gpsStatusTrack: "Saved route",
-                gpsNoticeDefault: "Ready for GPS recording. Keep screen awake when possible.",
-                gpsNoticeRecording: "GPS recording active. Keep screen awake when possible for steady tracking.",
+                gpsNoticeDefault: "OpenStreetMap (Leaflet). Start GPS to trace your route in real time.",
+                gpsNoticeRecording: "GPS active: keep screen awake when possible for steady tracking.",
                 gpsNoticePaused: "Recording paused. Resume or stop to save the ride.",
                 gpsNoticeTrack: "Showing saved GPS route for this ride.",
                 gpsNoticeNoHttps: "GPS requires HTTPS (or localhost) on mobile devices.",
@@ -1251,6 +1590,7 @@
             }
         };
 
+        // Dépliage / repliage générique des menus de filtres
         function toggleCollapsible(panelId, chevronId) {
             const panel = document.getElementById(panelId);
             const chevron = document.getElementById(chevronId);
@@ -1266,6 +1606,7 @@
             }
         }
 
+        // Contrôle du menu latéral gauche (dépliement / repliement)
         function toggleSideMenu() {
             if (isSideMenuOpen) {
                 closeSideMenu();
@@ -1312,6 +1653,7 @@
             isSideMenuOpen = false;
         }
 
+        // Initial Default Settings
         const defaultSettings = {
             VTT: { moyRef: 15, coef: 1.6 },
             Gravel: { moyRef: 20, coef: 1.3 },
@@ -1320,6 +1662,7 @@
             VAE: { moyRef: 25, coef: 0.5 }
         };
 
+        // Preloaded Demo Data
         const initialRides = [
             {
                 id: '1',
@@ -1382,9 +1725,13 @@
         let chartRecordsEvoObj = null;
         let detailChartObj = null;
 
+        // Map des records détectés automatiquement : { [rideId]: [ { key, label } ] }
         let autoRecordsByRideId = {};
+
+        // État du tri de l'historique
         let sortState = { column: 'date', direction: 'desc' };
 
+        // Coefficient Data Maps
         const IT_VALUES = { 'Sec': 1.0, 'Gras': 1.2, 'Très Gras': 1.4 };
         const IC_VALUES = {
             'Vent faible < 15': 1.0,
@@ -1597,16 +1944,13 @@
             setLanguage(currentLang);
         };
 
+        // Gestion de la touche Échap et du bouton retour navigateur
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 if (activeDetailChartType) {
                     closeChartDetail();
                 } else if (isGpsViewOpen) {
-                    if (isGpsMapFullscreen) {
-                        toggleGpsMapFullscreen(false);
-                    } else {
-                        closeGpsTracker();
-                    }
+                    closeGpsTracker();
                 }
             }
         });
@@ -1752,7 +2096,7 @@
             const prevRecVal = recFilterYear.value || 'ALL';
 
             const years = [...new Set(rides.map(r => getYearFromDateStr(r.date)).filter(Boolean))].sort((a, b) => b - a);
-
+            
             [filterYear, recFilterYear].forEach(sel => {
                 sel.innerHTML = `<option value="ALL">${t.allYears}</option>`;
                 years.forEach(y => {
@@ -1980,6 +2324,9 @@
             }
         }
 
+        // ==========================================
+        // SYNTHÈSE DES RECORDS & DÉTECTION AUTO
+        // ==========================================
         function updateRecordsSection() {
             const t = i18n[currentLang];
             const yr = document.getElementById('recordFilterYear').value;
@@ -2101,7 +2448,7 @@
         }
 
         // ==========================================
-        // ITINÉRAIRE & ENREGISTREMENT GPS (LEAFLET) + COUCHES + GPX + PLEIN ÉCRAN
+        // ITINÉRAIRE & ENREGISTREMENT GPS (LEAFLET) + GPX
         // ==========================================
         let gpsMapObj = null;
         let gpsPolylineObj = null;
@@ -2110,12 +2457,11 @@
         let gpsTimerInterval = null;
 
         let gpsState = {
-            status: 'idle',
-            points: [],
+            status: 'idle', // 'idle' | 'recording' | 'paused'
+            points: [], // [{ lat, lng, alt, ts }]
             distanceKm: 0,
             elevationGainM: 0,
             elapsedSec: 0,
-            currentSpeedKmh: 0,
             lastTickMs: null,
             lastAccuracyM: null
         };
@@ -2215,7 +2561,6 @@ ${trkpts}
                     gpsState.distanceKm = parseFloat(draft.distanceKm) || 0;
                     gpsState.elevationGainM = parseInt(draft.elevationGainM, 10) || 0;
                     gpsState.elapsedSec = parseInt(draft.elapsedSec, 10) || 0;
-                    gpsState.currentSpeedKmh = 0;
                     updateGpsIndicatorsBadge();
                 }
             } catch (e) {}
@@ -2234,31 +2579,14 @@ ${trkpts}
             const container = document.getElementById('gpsMapContainer');
             if (!container || typeof L === 'undefined') return;
 
-            const osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; OpenStreetMap'
-            });
-
-            const cyclOsm = L.tileLayer('https://{s}.tile.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
-                maxZoom: 20,
-                attribution: '&copy; OpenStreetMap &bull; CyclOSM'
-            });
-
-            const openTopoMap = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-                maxZoom: 17,
-                attribution: '&copy; OpenStreetMap &bull; OpenTopoMap'
-            });
-
             gpsMapObj = L.map('gpsMapContainer', {
-                zoomControl: true,
-                layers: [osmStandard]
+                zoomControl: true
             }).setView([46.818, 0.546], 13);
 
-            L.control.layers({
-                'OSM Standard': osmStandard,
-                'CyclOSM': cyclOsm,
-                'OpenTopoMap': openTopoMap
-            }, null, { position: 'topright' }).addTo(gpsMapObj);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(gpsMapObj);
 
             gpsPolylineObj = L.polyline([], {
                 color: '#f97316',
@@ -2273,31 +2601,6 @@ ${trkpts}
                 fillColor: '#10b981',
                 fillOpacity: 1
             });
-        }
-
-        function toggleGpsMapFullscreen(forceState = null) {
-            const nextState = typeof forceState === 'boolean' ? forceState : !isGpsMapFullscreen;
-            isGpsMapFullscreen = nextState;
-
-            const viewEl = document.getElementById('gpsTrackerView');
-            const exitBtn = document.getElementById('btnExitGpsFullscreen');
-            const icon = document.getElementById('gpsFullscreenIcon');
-
-            if (viewEl) {
-                viewEl.classList.toggle('gps-map-fullscreen', isGpsMapFullscreen);
-            }
-            if (exitBtn) {
-                exitBtn.classList.toggle('hidden', !isGpsMapFullscreen);
-            }
-            if (icon) {
-                icon.className = isGpsMapFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
-            }
-
-            if (gpsMapObj) {
-                setTimeout(() => {
-                    if (gpsMapObj) gpsMapObj.invalidateSize();
-                }, 80);
-            }
         }
 
         function drawTrackOnMap(points, fitBounds = true) {
@@ -2339,31 +2642,10 @@ ${trkpts}
             }
         }
 
-        function setGpsStatsDisplay({ speedKmh, avgKmh, distKm, durationStr, elevM }) {
-            const spdStr = (Number(speedKmh) || 0).toFixed(1);
-            const avgStr = (Number(avgKmh) || 0).toFixed(1);
-            const dstStr = (Number(distKm) || 0).toFixed(2);
-            const durStr = durationStr || '00:00:00';
-            const elvStr = String(Math.round(Number(elevM) || 0));
-
-            document.getElementById('gpsLiveSpeed').textContent = spdStr;
-            document.getElementById('gpsLiveAvgSpeed').textContent = avgStr;
-            document.getElementById('gpsLiveDist').textContent = dstStr;
-            document.getElementById('gpsLiveDuration').textContent = durStr;
-            document.getElementById('gpsLiveElev').textContent = elvStr;
-
-            document.getElementById('gpsHudSpeed').textContent = spdStr;
-            document.getElementById('gpsHudAvg').textContent = avgStr;
-            document.getElementById('gpsHudDist').textContent = dstStr;
-            document.getElementById('gpsHudDuration').textContent = durStr;
-            document.getElementById('gpsHudElev').textContent = elvStr;
-        }
-
         function openGpsTracker(rideIdToInspect = null) {
             const t = i18n[currentLang];
             isGpsViewOpen = true;
             inspectingRideId = rideIdToInspect || null;
-            toggleGpsMapFullscreen(false);
 
             const viewEl = document.getElementById('gpsTrackerView');
             viewEl.classList.remove('hidden');
@@ -2386,13 +2668,10 @@ ${trkpts}
                 const pts = (ride && Array.isArray(ride.track)) ? ride.track : [];
                 const calc = ride ? computeRideCalculatedData(ride) : { avgSpeed: 0 };
 
-                setGpsStatsDisplay({
-                    speedKmh: 0,
-                    avgKmh: calc.avgSpeed || 0,
-                    distKm: parseFloat(ride?.distance) || 0,
-                    durationStr: ride?.duration || '00:00:00',
-                    elevM: parseInt(ride?.elevation, 10) || 0
-                });
+                document.getElementById('gpsLiveDist').textContent = (parseFloat(ride?.distance) || 0).toFixed(2);
+                document.getElementById('gpsLiveDuration').textContent = ride?.duration || '00:00:00';
+                document.getElementById('gpsLiveSpeed').textContent = (calc.avgSpeed || 0).toFixed(1);
+                document.getElementById('gpsLiveElev').textContent = parseInt(ride?.elevation, 10) || 0;
                 document.getElementById('gpsAccuracyLabel').textContent = pts.length > 0 ? `${pts.length} pts` : '-';
 
                 document.getElementById('gpsInspectMeta').textContent = ride
@@ -2436,7 +2715,6 @@ ${trkpts}
         }
 
         function closeGpsTracker(fromPopState = false) {
-            toggleGpsMapFullscreen(false);
             isGpsViewOpen = false;
             inspectingRideId = null;
             document.getElementById('gpsTrackerView').classList.add('hidden');
@@ -2520,17 +2798,11 @@ ${trkpts}
 
         function updateGpsLiveStatsUI() {
             const hours = gpsState.elapsedSec / 3600;
-            const avgSpeed = hours > 0 ? (gpsState.distanceKm / hours) : 0;
-            const currentSpeed = gpsState.status === 'recording' ? gpsState.currentSpeedKmh : 0;
-
-            setGpsStatsDisplay({
-                speedKmh: currentSpeed,
-                avgKmh: avgSpeed,
-                distKm: gpsState.distanceKm,
-                durationStr: secondsToDuration(gpsState.elapsedSec),
-                elevM: gpsState.elevationGainM
-            });
-
+            const speed = hours > 0 ? (gpsState.distanceKm / hours) : 0;
+            document.getElementById('gpsLiveDist').textContent = gpsState.distanceKm.toFixed(2);
+            document.getElementById('gpsLiveDuration').textContent = secondsToDuration(gpsState.elapsedSec);
+            document.getElementById('gpsLiveSpeed').textContent = speed.toFixed(1);
+            document.getElementById('gpsLiveElev').textContent = Math.round(gpsState.elevationGainM);
             document.getElementById('gpsAccuracyLabel').textContent = gpsState.lastAccuracyM
                 ? `±${Math.round(gpsState.lastAccuracyM)}m`
                 : (gpsState.points.length > 0 ? `${gpsState.points.length} pts` : '-');
@@ -2547,12 +2819,10 @@ ${trkpts}
             const acc = (typeof pos.coords.accuracy === 'number' && !Number.isNaN(pos.coords.accuracy))
                 ? pos.coords.accuracy
                 : null;
-            const gpsReportedSpeedKmh = (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0)
-                ? pos.coords.speed * 3.6
-                : null;
 
             gpsState.lastAccuracyM = acc;
 
+            // Ignorer les points GPS trop imprécis (> 80m) si on a déjà des points
             if (acc && acc > 80 && gpsState.points.length > 0) {
                 updateGpsLiveStatsUI();
                 return;
@@ -2562,34 +2832,25 @@ ${trkpts}
             const prev = gpsState.points[gpsState.points.length - 1];
 
             if (!prev) {
-                gpsState.currentSpeedKmh = gpsReportedSpeedKmh && gpsReportedSpeedKmh <= 130 ? gpsReportedSpeedKmh : 0;
-                gpsState.points.push({ lat, lng, alt, speedKmh: gpsState.currentSpeedKmh, ts: nowTs });
+                gpsState.points.push({ lat, lng, alt, ts: nowTs });
             } else {
                 const segKm = haversineDistanceKm(prev.lat, prev.lng, lat, lng);
-                const dtHours = Math.max((nowTs - (prev.ts || nowTs)) / 3600000, 0.000277);
-
+                // Filtrer le bruit statique (< 2.5m)
                 if (segKm < 0.0025) {
-                    gpsState.currentSpeedKmh = gpsReportedSpeedKmh && gpsReportedSpeedKmh < 2.5 ? 0 : (gpsReportedSpeedKmh || 0);
                     updateGpsLiveStatsUI();
                     return;
                 }
-
-                const calcSegSpeedKmh = segKm / dtHours;
-                const rawSpeed = (gpsReportedSpeedKmh !== null && gpsReportedSpeedKmh > 0.5)
-                    ? gpsReportedSpeedKmh
-                    : calcSegSpeedKmh;
-                gpsState.currentSpeedKmh = rawSpeed <= 130 ? Math.round(rawSpeed * 10) / 10 : gpsState.currentSpeedKmh;
-
                 gpsState.distanceKm += segKm;
 
                 if (prev.alt !== null && alt !== null) {
                     const diffAlt = alt - prev.alt;
+                    // Seuil minimal de 2m pour limiter le bruit barométrique/GPS
                     if (diffAlt > 2) {
                         gpsState.elevationGainM += diffAlt;
                     }
                 }
 
-                gpsState.points.push({ lat, lng, alt, speedKmh: gpsState.currentSpeedKmh, ts: nowTs });
+                gpsState.points.push({ lat, lng, alt, ts: nowTs });
             }
 
             updateGpsLiveStatsUI();
@@ -2670,7 +2931,6 @@ ${trkpts}
                 return;
             }
             gpsState.status = 'recording';
-            gpsState.currentSpeedKmh = 0;
             updateGpsIndicatorsBadge();
             refreshGpsUiTexts();
             attachGeolocationWatch();
@@ -2681,12 +2941,10 @@ ${trkpts}
         function togglePauseGpsRecording() {
             if (gpsState.status === 'recording') {
                 gpsState.status = 'paused';
-                gpsState.currentSpeedKmh = 0;
                 detachGeolocationWatch();
                 stopChronometer();
                 updateGpsIndicatorsBadge();
                 refreshGpsUiTexts();
-                updateGpsLiveStatsUI();
                 saveGpsDraft();
             } else if (gpsState.status === 'paused') {
                 gpsState.status = 'recording';
@@ -2706,14 +2964,13 @@ ${trkpts}
             }
 
             gpsState.status = 'idle';
-            gpsState.currentSpeedKmh = 0;
             detachGeolocationWatch();
             stopChronometer();
 
             const finalDist = Math.round(gpsState.distanceKm * 100) / 100;
             const finalElev = Math.round(gpsState.elevationGainM);
             const finalDuration = secondsToDuration(gpsState.elapsedSec > 0 ? gpsState.elapsedSec : 1);
-            const savedTrack = gpsState.points.map(p => ({ lat: p.lat, lng: p.lng, alt: p.alt, speedKmh: p.speedKmh, ts: p.ts }));
+            const savedTrack = gpsState.points.map(p => ({ lat: p.lat, lng: p.lng, alt: p.alt, ts: p.ts }));
 
             const newRide = {
                 id: Date.now().toString(),
@@ -2737,13 +2994,13 @@ ${trkpts}
             rides.push(newRide);
             saveRidesToStorage();
 
+            // Réinitialiser l'état GPS et le brouillon
             gpsState = {
                 status: 'idle',
                 points: [],
                 distanceKm: 0,
                 elevationGainM: 0,
                 elapsedSec: 0,
-                currentSpeedKmh: 0,
                 lastTickMs: null,
                 lastAccuracyM: null
             };
@@ -2768,7 +3025,6 @@ ${trkpts}
                 distanceKm: 0,
                 elevationGainM: 0,
                 elapsedSec: 0,
-                currentSpeedKmh: 0,
                 lastTickMs: null,
                 lastAccuracyM: null
             };
@@ -2801,7 +3057,7 @@ ${trkpts}
         };
         const PROG_INACTIVE_STYLES = ['bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:text-slate-200'];
 
-        let progressionPeriod = 'ALL';
+        let progressionPeriod = 'ALL'; // '1M', '3M', '6M', '1Y', 'ALL'
 
         const PROG_PERIOD_ACTIVE = ['bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300'];
         const PROG_PERIOD_INACTIVE = ['bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:text-slate-200'];
@@ -3118,6 +3374,9 @@ ${trkpts}
             document.getElementById('miniProgSubLeft').textContent = `${periodRides.length} ${t.sessions} • ${periodElev.toLocaleString(currentLang === 'en' ? 'en-US' : 'fr-FR')} m D+`;
         }
 
+        // ==========================================
+        // NAVIGATION VERS LA PAGE GRAPHIQUE AGRANDI
+        // ==========================================
         function openChartDetail(type) {
             activeDetailChartType = type;
             const detailView = document.getElementById('chartDetailView');
@@ -3362,6 +3621,7 @@ ${trkpts}
             }
         }
 
+        // Modal Operations
         function openModal(id) {
             const t = i18n[currentLang];
             if (id === 'rideModal' && !document.getElementById('rideId').value) {
@@ -3387,6 +3647,7 @@ ${trkpts}
             document.getElementById(id).classList.add('hidden');
         }
 
+        // Save Ride (Create or Update)
         function saveRide(e) {
             e.preventDefault();
             const id = document.getElementById('rideId').value || Date.now().toString();
@@ -3432,6 +3693,7 @@ ${trkpts}
             closeModal('rideModal');
         }
 
+        // Edit Ride
         function editRide(id) {
             const ride = rides.find(r => r.id === id);
             if (!ride) return;
@@ -3458,6 +3720,7 @@ ${trkpts}
             openModal('rideModal');
         }
 
+        // Delete Ride (unique ou toute la liste) avec modale de confirmation
         function deleteRide(id) {
             const ride = rides.find(r => r.id === id);
             if (!ride) return;
@@ -3509,10 +3772,14 @@ ${trkpts}
             closeModal('deleteConfirmModal');
         }
 
+        // Service Worker
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
 
+        // ==========================================
+        // STRUCTURE HARMONISÉE IMPORT / EXPORT
+        // ==========================================
         const RIDE_EXPORT_HEADERS = [
             "ID",
             "Date",
@@ -3640,6 +3907,9 @@ ${trkpts}
             };
         }
 
+        // ==========================================
+        // FONCTIONS EXPORT CSV ET EXCEL (XLSX)
+        // ==========================================
         function exportCSV() {
             const t = i18n[currentLang];
             if (rides.length === 0) {
@@ -3693,6 +3963,9 @@ ${trkpts}
             XLSX.writeFile(workbook, `VeloStats_Export_${new Date().toISOString().slice(0, 10)}.xlsx`);
         }
 
+        // ==========================================
+        // FONCTION IMPORT (CSV, XLSX, JSON)
+        // ==========================================
         function importData(event) {
             const t = i18n[currentLang];
             const file = event.target.files[0];
