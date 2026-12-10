@@ -741,8 +741,8 @@
                 <div id="gpsMapCard" class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl relative">
                     <div id="gpsMapContainer" class="h-[42dvh] min-h-[230px] sm:h-[48dvh] w-full z-10"></div>
 
-                    <!-- Bouton Plein Écran flottant -->
-                    <button id="btnToggleGpsFullscreen" type="button" onclick="toggleGpsMapFullscreen()" class="absolute top-3 left-3 z-[400] bg-slate-900/90 hover:bg-slate-800 text-slate-100 hover:text-orange-400 border border-slate-700 px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-semibold backdrop-blur-xs transition-all active:scale-95" title="Plein écran">
+                    <!-- Bouton Plein Écran flottant décalé à droite des boutons de zoom + et - -->
+                    <button id="btnToggleGpsFullscreen" type="button" onclick="toggleGpsMapFullscreen()" class="absolute top-3 left-14 z-[400] bg-slate-900/90 hover:bg-slate-800 text-slate-100 hover:text-orange-400 border border-slate-700 px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-semibold backdrop-blur-xs transition-all active:scale-95" title="Plein écran">
                         <i id="gpsFullscreenIcon" class="fa-solid fa-expand"></i>
                         <span class="hidden sm:inline" data-i18n="gpsFullscreen">Plein écran</span>
                     </button>
@@ -752,26 +752,26 @@
                         <i class="fa-solid fa-crosshairs text-sky-400 text-sm"></i>
                     </button>
 
-                    <!-- Bandeau HUD compact visible uniquement en mode plein écran (données en plus petit) -->
+                    <!-- Bandeau HUD compact visible uniquement en mode plein écran : ligne 1 (Vit, Dist, Moy) / ligne 2 (Durée, D+) -->
                     <div id="gpsHudBar" class="hidden absolute bottom-2.5 left-2.5 right-2.5 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-1.5 shadow-2xl items-center justify-between gap-2">
-                        <div class="grid grid-cols-5 gap-1.5 sm:gap-3 flex-1 text-center">
-                            <div class="leading-tight">
+                        <div class="grid grid-cols-6 gap-1.5 sm:gap-2 flex-1 text-center">
+                            <div class="col-span-2 leading-tight">
                                 <div class="text-[9px] uppercase tracking-wider text-slate-400">Vit</div>
                                 <div class="text-xs font-bold font-mono text-rose-400"><span id="gpsHudSpeed">0.0</span><span class="text-[9px] text-slate-400 ml-0.5">km/h</span></div>
                             </div>
-                            <div class="leading-tight">
-                                <div class="text-[9px] uppercase tracking-wider text-slate-400">Moy</div>
-                                <div class="text-xs font-bold font-mono text-cyan-400"><span id="gpsHudAvg">0.0</span><span class="text-[9px] text-slate-400 ml-0.5">km/h</span></div>
-                            </div>
-                            <div class="leading-tight">
+                            <div class="col-span-2 leading-tight">
                                 <div class="text-[9px] uppercase tracking-wider text-slate-400">Dist</div>
                                 <div class="text-xs font-bold font-mono text-orange-400"><span id="gpsHudDist">0.00</span><span class="text-[9px] text-slate-400 ml-0.5">km</span></div>
                             </div>
-                            <div class="leading-tight">
+                            <div class="col-span-2 leading-tight">
+                                <div class="text-[9px] uppercase tracking-wider text-slate-400">Moy</div>
+                                <div class="text-xs font-bold font-mono text-cyan-400"><span id="gpsHudAvg">0.0</span><span class="text-[9px] text-slate-400 ml-0.5">km/h</span></div>
+                            </div>
+                            <div class="col-span-3 leading-tight pt-0.5 border-t border-slate-800/80">
                                 <div class="text-[9px] uppercase tracking-wider text-slate-400">Durée</div>
                                 <div id="gpsHudDuration" class="text-xs font-bold font-mono text-emerald-400">00:00:00</div>
                             </div>
-                            <div class="leading-tight">
+                            <div class="col-span-3 leading-tight pt-0.5 border-t border-slate-800/80">
                                 <div class="text-[9px] uppercase tracking-wider text-slate-400">D+</div>
                                 <div class="text-xs font-bold font-mono text-sky-400"><span id="gpsHudElev">0</span><span class="text-[9px] text-slate-400 ml-0.5">m</span></div>
                             </div>
@@ -782,54 +782,57 @@
                     </div>
                 </div>
 
-                <!-- Indicateurs temps réel (Vit, Moy, Dist, Durée, D+) -->
-                <div id="gpsLiveStatsGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="gpsSpeedLabel">Vitesse</div>
-                        <div class="mt-1 text-lg sm:text-xl font-bold font-mono text-rose-400"><span id="gpsLiveInstSpeed">0.0</span> <span class="text-xs font-normal text-slate-400">km/h</span></div>
+                <!-- Indicateurs temps réel sur 2 lignes : 1re ligne (Vitesse, Distance, Moyenne) / 2e ligne (Durée, D+) -->
+                <div id="gpsLiveStatsGrid" class="grid grid-cols-6 gap-2 sm:gap-2.5">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 col-span-2 min-w-0">
+                        <div class="text-[10px] text-slate-400 uppercase truncate" data-i18n="gpsSpeedLabel">Vitesse</div>
+                        <div class="mt-0.5 text-base sm:text-lg font-bold font-mono text-rose-400 truncate"><span id="gpsLiveInstSpeed">0.0</span> <span class="text-[10px] font-normal text-slate-400">km/h</span></div>
                     </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colAvg">Moyenne</div>
-                        <div class="mt-1 text-lg sm:text-xl font-bold font-mono text-emerald-400"><span id="gpsLiveSpeed">0.0</span> <span class="text-xs font-normal text-slate-400">km/h</span></div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 col-span-2 min-w-0">
+                        <div class="text-[10px] text-slate-400 uppercase truncate" data-i18n="colDistance">Distance</div>
+                        <div class="mt-0.5 text-base sm:text-lg font-bold font-mono text-orange-400 truncate"><span id="gpsLiveDist">0.00</span> <span class="text-[10px] font-normal text-slate-400">km</span></div>
                     </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colDistance">Distance</div>
-                        <div class="mt-1 text-lg sm:text-xl font-bold font-mono text-orange-400"><span id="gpsLiveDist">0.00</span> <span class="text-xs font-normal text-slate-400">km</span></div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 col-span-2 min-w-0">
+                        <div class="text-[10px] text-slate-400 uppercase truncate" data-i18n="colAvg">Moyenne</div>
+                        <div class="mt-0.5 text-base sm:text-lg font-bold font-mono text-emerald-400 truncate"><span id="gpsLiveSpeed">0.0</span> <span class="text-[10px] font-normal text-slate-400">km/h</span></div>
                     </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                        <div class="text-[11px] text-slate-400 uppercase" data-i18n="colDuration">Durée</div>
-                        <div id="gpsLiveDuration" class="mt-1 text-lg sm:text-xl font-bold font-mono text-white">00:00:00</div>
+
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 col-span-3 min-w-0">
+                        <div class="text-[10px] text-slate-400 uppercase truncate" data-i18n="colDuration">Durée</div>
+                        <div id="gpsLiveDuration" class="mt-0.5 text-base sm:text-lg font-bold font-mono text-white truncate">00:00:00</div>
                     </div>
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 col-span-2 sm:col-span-1">
-                        <div class="text-[11px] text-slate-400 uppercase">D+</div>
-                        <div class="mt-1 text-lg sm:text-xl font-bold font-mono text-sky-400"><span id="gpsLiveElev">0</span> <span class="text-xs font-normal text-slate-400">m</span></div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-2 col-span-3 min-w-0">
+                        <div class="text-[10px] text-slate-400 uppercase truncate">D+</div>
+                        <div class="mt-0.5 text-base sm:text-lg font-bold font-mono text-sky-400 truncate"><span id="gpsLiveElev">0</span> <span class="text-[10px] font-normal text-slate-400">m</span></div>
                     </div>
                 </div>
 
                 <!-- Contrôles d'enregistrement GPS -->
-                <div id="gpsBottomControls" class="space-y-3">
-                    <div id="gpsRecordingControls" class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex flex-wrap items-center gap-2.5">
-                            <button id="btnStartGps" type="button" onclick="startGpsRecording()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg shadow-emerald-600/25 transition-all active:scale-95">
+                <div id="gpsBottomControls" class="space-y-2.5">
+                    <div id="gpsRecordingControls" class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-3.5 flex flex-col gap-2.5">
+                        <div class="flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5">
+                            <button id="btnStartGps" type="button" onclick="startGpsRecording()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 transition-all active:scale-95 shrink-0 whitespace-nowrap">
                                 <i class="fa-solid fa-play"></i>
                                 <span data-i18n="gpsStart">Démarrer</span>
                             </button>
 
-                            <button id="btnPauseGps" type="button" onclick="togglePauseGpsRecording()" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all active:scale-95">
+                            <button id="btnPauseGps" type="button" onclick="togglePauseGpsRecording()" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0 whitespace-nowrap">
                                 <i id="gpsPauseIcon" class="fa-solid fa-pause"></i>
                                 <span id="gpsPauseLabel" data-i18n="gpsPause">Pause</span>
                             </button>
 
-                            <button id="btnStopSaveGps" type="button" onclick="stopAndSaveGpsRide()" disabled class="bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg shadow-orange-600/25 transition-all active:scale-95">
+                            <button id="btnStopSaveGps" type="button" onclick="stopAndSaveGpsRide()" disabled class="bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-lg shadow-orange-600/25 transition-all active:scale-95 shrink-0 whitespace-nowrap">
                                 <i class="fa-solid fa-flag-checkered"></i>
                                 <span data-i18n="gpsStopSave">Arrêter et enregistrer</span>
                             </button>
                         </div>
 
-                        <button id="btnDiscardGps" type="button" onclick="discardGpsRecording()" disabled class="bg-red-950/50 hover:bg-red-900/60 disabled:opacity-40 disabled:pointer-events-none text-red-300 border border-red-800/60 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
-                            <i class="fa-solid fa-trash"></i>
-                            <span data-i18n="gpsDiscard">Annuler la trace</span>
-                        </button>
+                        <div class="flex justify-end">
+                            <button id="btnDiscardGps" type="button" onclick="discardGpsRecording()" disabled class="bg-red-950/50 hover:bg-red-900/60 disabled:opacity-40 disabled:pointer-events-none text-red-300 border border-red-800/60 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap">
+                                <i class="fa-solid fa-trash"></i>
+                                <span data-i18n="gpsDiscard">Annuler la trace</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Barre de fermeture quand on visualise la trace d'une sortie enregistrée -->
@@ -852,6 +855,28 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pop-up de confirmation d'enregistrement GPS -->
+    <div id="gpsSavedPopupModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] flex items-center justify-center hidden px-4 overflow-y-auto modal-safe">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <div class="flex items-center space-x-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <i class="fa-solid fa-circle-check text-lg"></i>
+                </div>
+                <h2 class="text-lg font-bold text-white" data-i18n="gpsSavedPopupTitle">Enregistrement terminé</h2>
+            </div>
+
+            <p id="gpsSavedPopupText" class="text-sm text-slate-300 mb-6 leading-relaxed">
+                Activité enregistrée. Retrouvez la dans l'historique des sorties où vous pourrez aussi la compléter
+            </p>
+
+            <div class="flex justify-end">
+                <button type="button" onclick="closeModal('gpsSavedPopupModal')" class="bg-orange-600 hover:bg-orange-500 text-white px-5 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-orange-600/30" data-i18n="btnOk">
+                    OK
+                </button>
             </div>
         </div>
     </div>
@@ -1185,7 +1210,7 @@
 				</div>
 				<div>
 					<h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
-					<p class="text-xs text-slate-400 font-mono">Version 1.2 &bull; &copy; 2026 MBS46</p>
+					<p class="text-xs text-slate-400 font-mono">Version 1.3 &bull; &copy; 2026 MBS46</p>
 				</div>
 			</div>
 
@@ -1371,6 +1396,9 @@
                 btnClose: "Fermer",
                 btnBack: "Retour",
                 btnThanks: "Merci !",
+                btnOk: "OK",
+                gpsSavedPopupTitle: "Enregistrement terminé",
+                gpsSavedPopupText: "Activité enregistrée. Retrouvez la dans l'historique des sorties où vous pourrez aussi la compléter",
                 tapToExpand: "Agrandir",
                 gpsBtnLabel: "Itinéraire",
                 gpsViewTitle: "Itinéraire & Enregistrement GPS",
@@ -1395,7 +1423,7 @@
                 gpsDiscard: "Annuler la trace",
                 gpsExportGpxBtn: "Export GPX",
                 gpsEditRideBtn: "Compléter / Modifier",
-                gpsAutoSavedMsg: "Sortie GPS enregistrée dans l'historique. Vous pouvez la compléter via l'icône modifier.",
+                gpsAutoSavedMsg: "Activité enregistrée. Retrouvez la dans l'historique des sorties où vous pourrez aussi la compléter",
                 gpsNoPointsMsg: "Aucun point GPS enregistré pour cette sortie.",
                 viewMapBtnTitle: "Voir l'itinéraire sur la carte",
                 deleteModalTitle: "Confirmer la suppression",
@@ -1540,6 +1568,9 @@
                 btnClose: "Close",
                 btnBack: "Back",
                 btnThanks: "Thank you!",
+                btnOk: "OK",
+                gpsSavedPopupTitle: "Recording Saved",
+                gpsSavedPopupText: "Activité enregistrée. Retrouvez la dans l'historique des sorties où vous pourrez aussi la compléter",
                 tapToExpand: "Expand",
                 gpsBtnLabel: "Route",
                 gpsViewTitle: "Route & Live GPS Recorder",
@@ -1564,7 +1595,7 @@
                 gpsDiscard: "Discard trace",
                 gpsExportGpxBtn: "Export GPX",
                 gpsEditRideBtn: "Complete / Edit",
-                gpsAutoSavedMsg: "GPS ride saved to history. You can complete it using the edit icon.",
+                gpsAutoSavedMsg: "Activité enregistrée. Retrouvez la dans l'historique des sorties où vous pourrez aussi la compléter",
                 gpsNoPointsMsg: "No GPS points recorded for this ride.",
                 viewMapBtnTitle: "View route on map",
                 deleteModalTitle: "Confirm Deletion",
@@ -2032,7 +2063,9 @@
         // Gestion de la touche Échap et du bouton retour navigateur
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                if (activeDetailChartType) {
+                if (!document.getElementById('gpsSavedPopupModal').classList.contains('hidden')) {
+                    closeModal('gpsSavedPopupModal');
+                } else if (activeDetailChartType) {
                     closeChartDetail();
                 } else if (isGpsViewOpen) {
                     if (isGpsMapFullscreen) {
@@ -3197,6 +3230,8 @@ ${trkpts}
 
             closeGpsTracker();
             setGpsNotice(t.gpsAutoSavedMsg, 'success');
+            document.getElementById('gpsSavedPopupText').textContent = t.gpsSavedPopupText;
+            openModal('gpsSavedPopupModal');
         }
 
         function discardGpsRecording() {
