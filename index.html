@@ -756,23 +756,23 @@
                     <div id="gpsHudBar" class="hidden absolute bottom-2.5 left-2.5 right-2.5 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-2 py-1.5 shadow-2xl items-center">
                         <div class="grid grid-cols-5 gap-1 w-full text-center divide-x divide-slate-800/80">
                             <div class="leading-tight px-1 min-w-0">
-                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate">Vit</div>
+                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate" data-i18n="gpsHudSpeedLabel">Vit</div>
                                 <div class="text-[11px] sm:text-xs font-bold font-mono text-rose-400 truncate"><span id="gpsHudSpeed">0.0</span><span class="text-[8px] text-slate-400 ml-0.5">km/h</span></div>
                             </div>
                             <div class="leading-tight px-1 min-w-0">
-                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate">Dist</div>
+                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate" data-i18n="gpsHudDistLabel">Dist</div>
                                 <div class="text-[11px] sm:text-xs font-bold font-mono text-orange-400 truncate"><span id="gpsHudDist">0.00</span><span class="text-[8px] text-slate-400 ml-0.5">km</span></div>
                             </div>
                             <div class="leading-tight px-1 min-w-0">
-                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate">Moy</div>
+                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate" data-i18n="gpsHudAvgLabel">Moy</div>
                                 <div class="text-[11px] sm:text-xs font-bold font-mono text-cyan-400 truncate"><span id="gpsHudAvg">0.0</span><span class="text-[8px] text-slate-400 ml-0.5">km/h</span></div>
                             </div>
                             <div class="leading-tight px-1 min-w-0">
-                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate">Durée</div>
+                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate" data-i18n="gpsHudDurationLabel">Durée</div>
                                 <div id="gpsHudDuration" class="text-[11px] sm:text-xs font-bold font-mono text-emerald-400 truncate">00:00:00</div>
                             </div>
                             <div class="leading-tight px-1 min-w-0">
-                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate">D+</div>
+                                <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 truncate" data-i18n="gpsHudElevLabel">D+</div>
                                 <div class="text-[11px] sm:text-xs font-bold font-mono text-sky-400 truncate"><span id="gpsHudElev">0</span><span class="text-[8px] text-slate-400 ml-0.5">m</span></div>
                             </div>
                         </div>
@@ -1247,7 +1247,7 @@
 						<li class="flex items-start gap-2">
 							<i class="fa-solid fa-check text-emerald-400 mt-0.5"></i>
 							<span>
-								<span data-i18n="aboutFeatRoutePrefix">Suivi GPS</span> <i class="fa-solid fa-location-dot text-emerald-400 mx-0.5" aria-hidden="true"></i> <span data-i18n="aboutFeatRouteSuffix">et enregistrement de parcours sur carte OpenStreetMap. Enregistrement automatique du parcours dans l'historique des sorties.</span>
+								<span data-i18n="aboutFeatRoutePrefix">Suivi GPS</span> <i class="fa-solid fa-location-dot text-emerald-400 mx-0.5" aria-hidden="true"></i> <span data-i18n="aboutFeatRouteSuffix">et enregistrement de parcours sur carte OpenStreetMap. Enregistrement automatique du parcours dans l'historique des sortie.</span>
 							</span>
 						</li>
 						<li class="flex items-start gap-2">
@@ -1400,7 +1400,7 @@
                 aboutIntro: "My Bike Stats est un tableau de bord personnel conçu pour suivre, analyser et comparer vos sorties vélo (VTT, Gravel, Route, Virtuel et VAE) en toute autonomie.",
                 aboutFeaturesTitle: "Fonctionnalités clés",
                 aboutFeatRoutePrefix: "Suivi GPS",
-                aboutFeatRouteSuffix: "et enregistrement de parcours sur carte OpenStreetMap. Enregistrement automatique du parcours dans l'historique des sorties.",
+                aboutFeatRouteSuffix: "et enregistrement de parcours sur carte OpenStreetMap. Enregistrement automatique du parcours dans l'historique des sortie.",
                 aboutFeat1: "Calcul automatique d'un indice de difficulté prenant en compte la distance, le dénivelé D+, la vitesse moyenne, le type de vélo et les conditions météo/terrain.",
                 aboutFeat2: "Détection automatique et manuelle des records personnels avec suivi de leur évolution chronologique.",
                 aboutFeat3: "Stockage 100 % local sur votre appareil avec import et export complet aux formats CSV et Excel (.xlsx).",
@@ -1438,6 +1438,11 @@
                 gpsViewTitle: "Itinéraire & Enregistrement GPS",
                 gpsTrackTitle: "Tracé GPS de la sortie",
                 gpsSpeedLabel: "Vitesse",
+                gpsHudSpeedLabel: "Vit",
+                gpsHudDistLabel: "Dist",
+                gpsHudAvgLabel: "Moy",
+                gpsHudDurationLabel: "Durée",
+                gpsHudElevLabel: "D+",
                 gpsFullscreen: "Plein écran",
                 gpsStatusIdle: "En attente",
                 gpsStatusRecording: "Enregistrement",
@@ -1616,6 +1621,11 @@
                 gpsViewTitle: "Route & Live GPS Recorder",
                 gpsTrackTitle: "Saved GPS Route",
                 gpsSpeedLabel: "Speed",
+                gpsHudSpeedLabel: "Spd",
+                gpsHudDistLabel: "Dist",
+                gpsHudAvgLabel: "Avg",
+                gpsHudDurationLabel: "Time",
+                gpsHudElevLabel: "Elev+",
                 gpsFullscreen: "Fullscreen",
                 gpsStatusIdle: "Idle",
                 gpsStatusRecording: "Recording",
@@ -2660,7 +2670,7 @@
                 return `      <trkpt lat="${lat}" lon="${lng}">${eleTag}${timeTag}\n      </trkpt>`;
             }).filter(Boolean).join('\n');
 
-            const gpxContent = `<?xml version="1.4" encoding="UTF-8"?>
+            const gpxContent = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.4" creator="My Bike Stats" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>${escapeXml(trackName)}</name>
