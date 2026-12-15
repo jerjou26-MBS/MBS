@@ -143,6 +143,17 @@
         }
         #gpsTrackerView.gps-map-fullscreen #gpsHudBar {
             display: flex !important;
+            bottom: max(0.625rem, var(--sab));
+        }
+        #gpsTrackerView.gps-map-fullscreen:not(.gps-inspecting) #gpsFullscreenControls {
+            display: flex !important;
+            bottom: calc(3.65rem + var(--sab));
+        }
+        #gpsTrackerView.gps-map-fullscreen #gpsFloatingRightControls {
+            bottom: calc(6.85rem + var(--sab)) !important;
+        }
+        #gpsTrackerView.gps-map-fullscreen.gps-inspecting #gpsFloatingRightControls {
+            bottom: calc(3.75rem + var(--sab)) !important;
         }
 
         .leaflet-container {
@@ -768,7 +779,7 @@
                     </button>
 
                     <!-- Boutons flottants à droite : Suivi auto activable/désactivable + Position actuelle -->
-                    <div class="absolute bottom-14 right-3 z-[400] flex flex-col items-end gap-2">
+                    <div id="gpsFloatingRightControls" class="absolute bottom-14 right-3 z-[400] flex flex-col items-end gap-2">
                         <button id="btnToggleAutoFollow" type="button" onclick="toggleAutoFollow()" class="bg-slate-900/90 hover:bg-slate-800 border px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-semibold backdrop-blur-xs transition-all active:scale-95">
                             <i id="gpsAutoFollowIcon" class="fa-solid fa-location-arrow"></i>
                             <span id="gpsAutoFollowLabel" data-i18n="gpsAutoFollow">Suivi auto</span>
@@ -776,6 +787,29 @@
 
                         <button type="button" onclick="centerMapOnCurrentPos()" title="Position actuelle" class="bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 w-9 h-9 rounded-xl shadow-lg flex items-center justify-center transition-all active:scale-95">
                             <i class="fa-solid fa-crosshairs text-sky-400 text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Boutons de contrôle GPS en mode plein écran juste au-dessus du bandeau HUD -->
+                    <div id="gpsFullscreenControls" class="hidden absolute left-2.5 right-2.5 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-2xl items-center gap-1.5">
+                        <button id="btnFsStartGps" type="button" onclick="startGpsRecording()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 shadow-md shadow-emerald-600/20 transition-all active:scale-95 min-w-0">
+                            <i class="fa-solid fa-play shrink-0"></i>
+                            <span class="truncate" data-i18n="gpsStart">Démarrer</span>
+                        </button>
+
+                        <button id="btnFsPauseGps" type="button" onclick="togglePauseGpsRecording()" disabled class="flex-1 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all active:scale-95 min-w-0">
+                            <i id="gpsFsPauseIcon" class="fa-solid fa-pause shrink-0"></i>
+                            <span id="gpsFsPauseLabel" class="truncate" data-i18n="gpsPause">Pause</span>
+                        </button>
+
+                        <button id="btnFsStopSaveGps" type="button" onclick="stopAndSaveGpsRide()" disabled class="flex-[1.35] bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 shadow-md shadow-orange-600/20 transition-all active:scale-95 min-w-0">
+                            <i class="fa-solid fa-flag-checkered shrink-0"></i>
+                            <span class="truncate" data-i18n="gpsStopSave">Arrêter et enregistrer</span>
+                        </button>
+
+                        <button id="btnFsDiscardGps" type="button" onclick="openDiscardGpsModal()" disabled class="bg-red-950/80 hover:bg-red-900/90 disabled:opacity-40 disabled:pointer-events-none text-red-300 border border-red-800/70 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all active:scale-95 shrink-0" title="Annuler la trace">
+                            <i class="fa-solid fa-trash shrink-0"></i>
+                            <span class="hidden sm:inline" data-i18n="gpsDiscard">Annuler la trace</span>
                         </button>
                     </div>
 
@@ -835,7 +869,7 @@
                 <div id="gpsBottomControls" class="space-y-2.5">
                     <div id="gpsRecordingControls" class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-3.5 flex flex-col gap-2.5">
                         <div class="grid grid-cols-3 gap-1.5 sm:gap-2 w-full">
-                            <button id="btnStartGps" type="button" onclick="startGpsRecording()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 shadow-lg shadow-emerald-600/25 transition-all active:scale-95 min-w-0">
+                            <button id="btnStartGps" type="button" onclick="startGpsRecording()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 shadow-lg shadow-emerald-600/25 transition-all active:scale-95 min-w-0">
                                 <i class="fa-solid fa-play shrink-0"></i>
                                 <span class="truncate" data-i18n="gpsStart">Démarrer</span>
                             </button>
@@ -1259,7 +1293,7 @@
 				</div>
 				<div>
 					<h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
-					<p class="text-xs text-slate-400 font-mono">Version 1.4 &bull; &copy; 2026 MBS46</p>
+					<p class="text-xs text-slate-400 font-mono">Version 1.5 &bull; &copy; 2026 MBS46</p>
 				</div>
 			</div>
 
@@ -3033,6 +3067,7 @@ ${trkpts}
 
             const viewEl = document.getElementById('gpsTrackerView');
             viewEl.classList.remove('hidden');
+            viewEl.classList.toggle('gps-inspecting', Boolean(inspectingRideId));
 
             const scrollEl = document.getElementById('gpsTrackerScroll');
             if (scrollEl) scrollEl.scrollTop = 0;
@@ -3112,7 +3147,9 @@ ${trkpts}
             toggleGpsMapFullscreen(false);
             isGpsViewOpen = false;
             inspectingRideId = null;
-            document.getElementById('gpsTrackerView').classList.add('hidden');
+            const viewEl = document.getElementById('gpsTrackerView');
+            viewEl.classList.remove('gps-inspecting');
+            viewEl.classList.add('hidden');
             if (!fromPopState && window.history && window.history.state && window.history.state.gpsView) {
                 try {
                     history.back();
@@ -3147,47 +3184,63 @@ ${trkpts}
             );
         }
 
+        function syncGpsControlButtonsState({ startDisabled, pauseDisabled, pauseText, pauseIconClass, stopDisabled, discardDisabled }) {
+            const startBtns = [document.getElementById('btnStartGps'), document.getElementById('btnFsStartGps')];
+            const pauseBtns = [document.getElementById('btnPauseGps'), document.getElementById('btnFsPauseGps')];
+            const pauseLabels = [document.getElementById('gpsPauseLabel'), document.getElementById('gpsFsPauseLabel')];
+            const pauseIcons = [document.getElementById('gpsPauseIcon'), document.getElementById('gpsFsPauseIcon')];
+            const stopBtns = [document.getElementById('btnStopSaveGps'), document.getElementById('btnFsStopSaveGps')];
+            const discardBtns = [document.getElementById('btnDiscardGps'), document.getElementById('btnFsDiscardGps')];
+
+            startBtns.forEach(btn => { if (btn) btn.disabled = startDisabled; });
+            pauseBtns.forEach(btn => { if (btn) btn.disabled = pauseDisabled; });
+            pauseLabels.forEach(lbl => { if (lbl) lbl.textContent = pauseText; });
+            pauseIcons.forEach(ico => { if (ico) ico.className = pauseIconClass; });
+            stopBtns.forEach(btn => { if (btn) btn.disabled = stopDisabled; });
+            discardBtns.forEach(btn => { if (btn) btn.disabled = discardDisabled; });
+        }
+
         function refreshGpsUiTexts() {
             if (inspectingRideId) return;
             const t = i18n[currentLang];
             updateAutoFollowButtonUI();
             const badge = document.getElementById('gpsStatusBadge');
-            const startBtn = document.getElementById('btnStartGps');
-            const pauseBtn = document.getElementById('btnPauseGps');
-            const pauseLabel = document.getElementById('gpsPauseLabel');
-            const pauseIcon = document.getElementById('gpsPauseIcon');
-            const stopBtn = document.getElementById('btnStopSaveGps');
-            const discardBtn = document.getElementById('btnDiscardGps');
 
             if (gpsState.status === 'recording') {
                 badge.textContent = t.gpsStatusRecording;
                 badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0';
-                startBtn.disabled = true;
-                pauseBtn.disabled = false;
-                pauseLabel.textContent = t.gpsPause;
-                pauseIcon.className = 'fa-solid fa-pause';
-                stopBtn.disabled = false;
-                discardBtn.disabled = false;
+                syncGpsControlButtonsState({
+                    startDisabled: true,
+                    pauseDisabled: false,
+                    pauseText: t.gpsPause,
+                    pauseIconClass: 'fa-solid fa-pause shrink-0',
+                    stopDisabled: false,
+                    discardDisabled: false
+                });
                 setGpsNotice(t.gpsNoticeRecording, 'info');
             } else if (gpsState.status === 'paused') {
                 badge.textContent = t.gpsStatusPaused;
                 badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0';
-                startBtn.disabled = true;
-                pauseBtn.disabled = false;
-                pauseLabel.textContent = t.gpsResume;
-                pauseIcon.className = 'fa-solid fa-play';
-                stopBtn.disabled = false;
-                discardBtn.disabled = false;
+                syncGpsControlButtonsState({
+                    startDisabled: true,
+                    pauseDisabled: false,
+                    pauseText: t.gpsResume,
+                    pauseIconClass: 'fa-solid fa-play shrink-0',
+                    stopDisabled: false,
+                    discardDisabled: false
+                });
                 setGpsNotice(t.gpsNoticePaused, 'warn');
             } else {
                 badge.textContent = t.gpsStatusIdle;
                 badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 shrink-0';
-                startBtn.disabled = false;
-                pauseBtn.disabled = true;
-                pauseLabel.textContent = t.gpsPause;
-                pauseIcon.className = 'fa-solid fa-pause';
-                stopBtn.disabled = true;
-                discardBtn.disabled = true;
+                syncGpsControlButtonsState({
+                    startDisabled: false,
+                    pauseDisabled: true,
+                    pauseText: t.gpsPause,
+                    pauseIconClass: 'fa-solid fa-pause shrink-0',
+                    stopDisabled: true,
+                    discardDisabled: true
+                });
                 setGpsNotice(t.gpsNoticeDefault, 'info');
             }
         }
@@ -4420,16 +4473,19 @@ ${trkpts}
                     `"${ordered.IT.replace(/"/g, '""')}"`,
                     `"${ordered.IC.replace(/"/g, '""')}"`,
                     `"${ordered.Itemp.replace(/"/g, '""')}"`,
-                    `"${ordered.IP.replace(/"/g, '""')}"`
+                    `"${ordered.IP.replace(/"/g, '""')}"`,
+                    ordered.Difficulte
                 ];
             });
 
-            const csvContent = "\uFEFF" + [RIDE_EXPORT_HEADERS.join(";"), ...rows.map(e => e.join(";"))].join("\n");
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
+            const csvContent = "data:text/csv;charset=utf-8,\uFEFF"
+                + RIDE_EXPORT_HEADERS.join(";") + "\n"
+                + rows.map(e => e.join(";")).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
-            link.setAttribute("href", url);
-            link.setAttribute("download", `VeloStats_Export_${new Date().toISOString().slice(0, 10)}.csv`);
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `MyBikeStats_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -4441,15 +4497,17 @@ ${trkpts}
                 alert(t.alertNoExport);
                 return;
             }
-            const orderedRows = rides.map(r => buildRideExportRow(r));
-            const worksheet = XLSX.utils.json_to_sheet(orderedRows, { header: RIDE_EXPORT_HEADERS });
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, "Sorties Velo");
-            XLSX.writeFile(workbook, `VeloStats_Export_${new Date().toISOString().slice(0, 10)}.xlsx`);
+
+            const dataToExport = rides.map(r => buildRideExportRow(r));
+            const ws = XLSX.utils.json_to_sheet(dataToExport, { header: RIDE_EXPORT_HEADERS });
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sorties_Velo");
+
+            XLSX.writeFile(wb, `MyBikeStats_${new Date().toISOString().split('T')[0]}.xlsx`);
         }
 
         // ==========================================
-        // FONCTION IMPORT (CSV, XLSX, JSON)
+        // IMPORTATION DE DONNÉES (CSV, EXCEL, JSON)
         // ==========================================
         function importData(event) {
             const t = i18n[currentLang];
@@ -4461,51 +4519,47 @@ ${trkpts}
 
             reader.onload = function(e) {
                 try {
-                    let importedRows = [];
+                    const data = e.target.result;
+                    let importedRides = [];
 
                     if (fileName.endsWith('.json')) {
-                        const parsed = JSON.parse(e.target.result);
-                        importedRows = Array.isArray(parsed) ? parsed : [];
-                    } else {
-                        const data = new Uint8Array(e.target.result);
-                        const workbook = XLSX.read(data, { type: 'array' });
+                        const parsed = JSON.parse(data);
+                        if (Array.isArray(parsed)) {
+                            importedRides = parsed.map(item => parseRideFromOrderedRow(item));
+                        }
+                    } else if (fileName.endsWith('.csv') || fileName.endsWith('.xlsx')) {
+                        let workbook;
+                        if (fileName.endsWith('.csv')) {
+                            workbook = XLSX.read(data, { type: 'string', raw: true });
+                        } else {
+                            workbook = XLSX.read(data, { type: 'binary' });
+                        }
+
                         const firstSheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[firstSheetName];
+                        const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
 
-                        const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' })
-                            .filter(row => Array.isArray(row) && row.some(cell => String(cell).trim() !== ''));
-
-                        if (rawMatrix.length > 0) {
-                            const firstRow = rawMatrix[0].map(c => String(c).trim());
-                            const hasHeaderRow = firstRow.includes('ID') || firstRow.includes('Date') || firstRow.includes('id') || firstRow.includes('date');
-
-                            if (hasHeaderRow) {
-                                importedRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-                            } else {
-                                importedRows = rawMatrix;
-                            }
-                        }
+                        importedRides = jsonRows
+                            .filter(row => {
+                                const hasDate = row.Date !== undefined && String(row.Date).trim() !== '';
+                                const hasDist = row.Distance_km !== undefined && String(row.Distance_km).trim() !== '';
+                                return hasDate || hasDist;
+                            })
+                            .map(row => parseRideFromOrderedRow(row));
                     }
 
-                    if (!Array.isArray(importedRows) || importedRows.length === 0) {
+                    if (importedRides.length === 0) {
                         alert(t.alertImportEmpty);
                         return;
                     }
 
-                    const parsedRides = importedRows
-                        .map(item => parseRideFromOrderedRow(item))
-                        .filter(Boolean);
+                    const addedCount = addImportedRides(importedRides);
 
-                    const addedCount = addImportedRides(parsedRides);
-
-                    if (addedCount > 0) {
-                        populateYearFilter();
-                        updateRecordsSection();
-                        applyFilters();
-                    }
+                    populateYearFilter();
+                    updateRecordsSection();
+                    applyFilters();
 
                     alert(`${addedCount} ${t.alertImportSuccess}`);
-
                 } catch (err) {
                     console.error(err);
                     alert(t.alertImportError);
@@ -4514,10 +4568,10 @@ ${trkpts}
                 }
             };
 
-            if (fileName.endsWith('.json')) {
-                reader.readAsText(file);
+            if (fileName.endsWith('.csv') || fileName.endsWith('.json')) {
+                reader.readAsText(file, 'UTF-8');
             } else {
-                reader.readAsArrayBuffer(file);
+                reader.readAsBinaryString(file);
             }
         }
     </script>
