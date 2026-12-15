@@ -150,6 +150,26 @@
             font-family: 'Inter', sans-serif;
         }
 
+        .gps-heading-marker {
+            background: transparent;
+            border: none;
+        }
+
+        .gps-heading-arrow {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            background: rgba(16, 185, 129, 0.22);
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+            color: #10b981;
+            font-size: 13px;
+            transition: transform 0.2s ease-out;
+        }
+
         /* Modales et Drawer respectant les zones sûres */
         .modal-safe {
             padding-top: max(1rem, var(--sat));
@@ -747,10 +767,17 @@
                         <span class="hidden sm:inline" data-i18n="gpsFullscreen">Plein écran</span>
                     </button>
 
-                    <!-- Bouton Position actuelle / Recentrer flottant -->
-                    <button type="button" onclick="centerMapOnCurrentPos()" title="Position actuelle" class="absolute bottom-14 right-3 z-[400] bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 w-9 h-9 rounded-xl shadow-lg flex items-center justify-center transition-all active:scale-95">
-                        <i class="fa-solid fa-crosshairs text-sky-400 text-sm"></i>
-                    </button>
+                    <!-- Boutons flottants à droite : Suivi auto activable/désactivable + Position actuelle -->
+                    <div class="absolute bottom-14 right-3 z-[400] flex flex-col items-end gap-2">
+                        <button id="btnToggleAutoFollow" type="button" onclick="toggleAutoFollow()" class="bg-slate-900/90 hover:bg-slate-800 border px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-semibold backdrop-blur-xs transition-all active:scale-95">
+                            <i id="gpsAutoFollowIcon" class="fa-solid fa-location-arrow"></i>
+                            <span id="gpsAutoFollowLabel" data-i18n="gpsAutoFollow">Suivi auto</span>
+                        </button>
+
+                        <button type="button" onclick="centerMapOnCurrentPos()" title="Position actuelle" class="bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 w-9 h-9 rounded-xl shadow-lg flex items-center justify-center transition-all active:scale-95">
+                            <i class="fa-solid fa-crosshairs text-sky-400 text-sm"></i>
+                        </button>
+                    </div>
 
                     <!-- Bandeau HUD compact sur une seule ligne en bas en mode plein écran -->
                     <div id="gpsHudBar" class="hidden absolute bottom-2.5 left-2.5 right-2.5 z-[400] bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-2 py-1.5 shadow-2xl items-center">
@@ -1444,6 +1471,8 @@
                 gpsHudDurationLabel: "Durée",
                 gpsHudElevLabel: "D+",
                 gpsFullscreen: "Plein écran",
+                gpsAutoFollow: "Suivi auto",
+                gpsManualMode: "Carte libre",
                 gpsStatusIdle: "En attente",
                 gpsStatusRecording: "Enregistrement",
                 gpsStatusPaused: "En pause",
@@ -1627,6 +1656,8 @@
                 gpsHudDurationLabel: "Time",
                 gpsHudElevLabel: "Elev+",
                 gpsFullscreen: "Fullscreen",
+                gpsAutoFollow: "Auto-follow",
+                gpsManualMode: "Free map",
                 gpsStatusIdle: "Idle",
                 gpsStatusRecording: "Recording",
                 gpsStatusPaused: "Paused",
@@ -2622,21 +2653,25 @@
         }
 
         // ==========================================
-        // ITINÉRAIRE & ENREGISTREMENT GPS (LEAFLET) + COUCHES + VIT/MOY + PLEIN ÉCRAN + GPX
+        // ITINÉRAIRE & ENREGISTREMENT GPS (LEAFLET)
+        // + CAP / ORIENTATION + CARTE LIBRE + SUIVI AUTO
         // ==========================================
         let gpsMapObj = null;
         let gpsPolylineObj = null;
         let gpsCurrentMarkerObj = null;
         let gpsWatchId = null;
         let gpsTimerInterval = null;
+        let isProgrammaticMapMove = false;
 
         let gpsState = {
             status: 'idle', // 'idle' | 'recording' | 'paused'
-            points: [], // [{ lat, lng, alt, speedKmh, ts }]
+            points: [], // [{ lat, lng, alt, speedKmh, headingDeg, ts }]
             distanceKm: 0,
             elevationGainM: 0,
             elapsedSec: 0,
             currentSpeedKmh: 0,
+            currentHeadingDeg: null,
+            autoFollow: true,
             lastTickMs: null,
             lastAccuracyM: null
         };
@@ -2709,6 +2744,81 @@ ${trkpts}
             return R * c;
         }
 
+        // Calcule le cap (0° = Nord, 90° = Est, 180° = Sud, 270° = Ouest) entre deux points
+        function computeBearingDeg(lat1, lon1, lat2, lon2) {
+            const toRad = deg => deg * Math.PI / 180;
+            const toDeg = rad => rad * 180 / Math.PI;
+            const φ1 = toRad(lat1);
+            const φ2 = toRad(lat2);
+            const Δλ = toRad(lon2 - lon1);
+
+            const y = Math.sin(Δλ) * Math.cos(φ2);
+            const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+            const brng = (toDeg(Math.atan2(y, x)) + 360) % 360;
+            return Math.round(brng * 10) / 10;
+        }
+
+        function createHeadingMarkerIcon(headingDeg) {
+            const hasHeading = typeof headingDeg === 'number' && !Number.isNaN(headingDeg);
+            const angle = hasHeading ? headingDeg : 0;
+            const innerHtml = hasHeading
+                ? `<div class="gps-heading-arrow" style="transform: rotate(${angle}deg);"><i class="fa-solid fa-location-arrow" style="transform: rotate(-45deg);"></i></div>`
+                : `<div class="gps-heading-arrow"><i class="fa-solid fa-circle text-[9px]"></i></div>`;
+
+            return L.divIcon({
+                className: 'gps-heading-marker',
+                html: innerHtml,
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+        }
+
+        function updateAutoFollowButtonUI() {
+            const t = i18n[currentLang];
+            const btn = document.getElementById('btnToggleAutoFollow');
+            const icon = document.getElementById('gpsAutoFollowIcon');
+            const label = document.getElementById('gpsAutoFollowLabel');
+            if (!btn || !icon || !label) return;
+
+            if (gpsState.autoFollow) {
+                btn.className = 'bg-emerald-950/90 hover:bg-emerald-900/90 text-emerald-300 border border-emerald-500/60 px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-semibold backdrop-blur-xs transition-all active:scale-95';
+                icon.className = 'fa-solid fa-location-arrow text-emerald-400';
+                label.textContent = t.gpsAutoFollow;
+            } else {
+                btn.className = 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-semibold backdrop-blur-xs transition-all active:scale-95';
+                icon.className = 'fa-solid fa-hand text-amber-400';
+                label.textContent = t.gpsManualMode;
+            }
+        }
+
+        function setAutoFollow(enabled) {
+            gpsState.autoFollow = Boolean(enabled);
+            updateAutoFollowButtonUI();
+            saveGpsDraft();
+        }
+
+        function toggleAutoFollow() {
+            const next = !gpsState.autoFollow;
+            setAutoFollow(next);
+            if (next && gpsMapObj && gpsState.points.length > 0) {
+                const last = gpsState.points[gpsState.points.length - 1];
+                moveMapProgrammatically([last.lat, last.lng], Math.max(gpsMapObj.getZoom(), 15));
+            }
+        }
+
+        function moveMapProgrammatically(latLng, zoom = null) {
+            if (!gpsMapObj) return;
+            isProgrammaticMapMove = true;
+            if (typeof zoom === 'number') {
+                gpsMapObj.setView(latLng, zoom, { animate: false });
+            } else {
+                gpsMapObj.setView(latLng, gpsMapObj.getZoom(), { animate: false });
+            }
+            setTimeout(() => {
+                isProgrammaticMapMove = false;
+            }, 60);
+        }
+
         function saveGpsDraft() {
             try {
                 if (gpsState.status === 'idle' && gpsState.points.length === 0) {
@@ -2720,7 +2830,9 @@ ${trkpts}
                     points: gpsState.points,
                     distanceKm: gpsState.distanceKm,
                     elevationGainM: gpsState.elevationGainM,
-                    elapsedSec: gpsState.elapsedSec
+                    elapsedSec: gpsState.elapsedSec,
+                    currentHeadingDeg: gpsState.currentHeadingDeg,
+                    autoFollow: gpsState.autoFollow
                 }));
             } catch (e) {}
         }
@@ -2737,6 +2849,10 @@ ${trkpts}
                     gpsState.elevationGainM = parseInt(draft.elevationGainM, 10) || 0;
                     gpsState.elapsedSec = parseInt(draft.elapsedSec, 10) || 0;
                     gpsState.currentSpeedKmh = 0;
+                    gpsState.currentHeadingDeg = (typeof draft.currentHeadingDeg === 'number' && !Number.isNaN(draft.currentHeadingDeg))
+                        ? draft.currentHeadingDeg
+                        : null;
+                    gpsState.autoFollow = typeof draft.autoFollow === 'boolean' ? draft.autoFollow : true;
                     updateGpsIndicatorsBadge();
                 }
             } catch (e) {}
@@ -2775,6 +2891,15 @@ ${trkpts}
                 layers: [osmStandard]
             }).setView([46.818, 0.546], 13);
 
+            // Reprise de la main immédiate dès que l'utilisateur déplace ou zoome librement
+            const onUserMapInteraction = () => {
+                if (!isProgrammaticMapMove && gpsState.autoFollow && !inspectingRideId) {
+                    setAutoFollow(false);
+                }
+            };
+            gpsMapObj.on('movestart', onUserMapInteraction);
+            gpsMapObj.on('zoomstart', onUserMapInteraction);
+
             L.control.layers({
                 'OSM Standard': osmStandard,
                 'CyclOSM': cyclOsm,
@@ -2787,13 +2912,12 @@ ${trkpts}
                 opacity: 0.92
             }).addTo(gpsMapObj);
 
-            gpsCurrentMarkerObj = L.circleMarker([46.818, 0.546], {
-                radius: 7,
-                color: '#ffffff',
-                weight: 2,
-                fillColor: '#10b981',
-                fillOpacity: 1
+            gpsCurrentMarkerObj = L.marker([46.818, 0.546], {
+                icon: createHeadingMarkerIcon(null),
+                interactive: false
             });
+
+            updateAutoFollowButtonUI();
         }
 
         function toggleGpsMapFullscreen(forceState = null) {
@@ -2817,7 +2941,8 @@ ${trkpts}
             }
         }
 
-        function drawTrackOnMap(points, fitBounds = true) {
+        function drawTrackOnMap(points, options = {}) {
+            const { fitBounds = false, followLast = false, headingDeg = null } = options;
             initGpsMapIfNeeded();
             if (!gpsMapObj || !gpsPolylineObj) return;
 
@@ -2829,12 +2954,26 @@ ${trkpts}
                 gpsPolylineObj.setLatLngs(latLngs);
 
                 if (latLngs.length > 0) {
-                    const last = latLngs[latLngs.length - 1];
-                    gpsCurrentMarkerObj.setLatLng(last).addTo(gpsMapObj);
+                    const lastPoint = points[points.length - 1];
+                    const lastLatLng = latLngs[latLngs.length - 1];
+                    const effectiveHeading = (typeof headingDeg === 'number' && !Number.isNaN(headingDeg))
+                        ? headingDeg
+                        : (typeof lastPoint.headingDeg === 'number' && !Number.isNaN(lastPoint.headingDeg)
+                            ? lastPoint.headingDeg
+                            : null);
+
+                    gpsCurrentMarkerObj.setLatLng(lastLatLng);
+                    gpsCurrentMarkerObj.setIcon(createHeadingMarkerIcon(effectiveHeading));
+                    if (!gpsMapObj.hasLayer(gpsCurrentMarkerObj)) {
+                        gpsCurrentMarkerObj.addTo(gpsMapObj);
+                    }
+
                     if (fitBounds && latLngs.length >= 2) {
+                        isProgrammaticMapMove = true;
                         gpsMapObj.fitBounds(gpsPolylineObj.getBounds(), { padding: [24, 24] });
-                    } else {
-                        gpsMapObj.setView(last, 15);
+                        setTimeout(() => { isProgrammaticMapMove = false; }, 60);
+                    } else if (followLast) {
+                        moveMapProgrammatically(lastLatLng, Math.max(gpsMapObj.getZoom(), 15));
                     }
                 } else if (gpsCurrentMarkerObj && gpsMapObj.hasLayer(gpsCurrentMarkerObj)) {
                     gpsMapObj.removeLayer(gpsCurrentMarkerObj);
@@ -2844,14 +2983,24 @@ ${trkpts}
 
         function centerMapOnCurrentPos() {
             if (!gpsMapObj) return;
+            if (!inspectingRideId) {
+                setAutoFollow(true);
+            }
             if (gpsState.points.length > 0) {
                 const last = gpsState.points[gpsState.points.length - 1];
-                gpsMapObj.setView([last.lat, last.lng], Math.max(gpsMapObj.getZoom(), 15));
+                moveMapProgrammatically([last.lat, last.lng], Math.max(gpsMapObj.getZoom(), 15));
                 return;
             }
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(pos => {
-                    gpsMapObj.setView([pos.coords.latitude, pos.coords.longitude], 15);
+                    const { latitude, longitude, heading } = pos.coords;
+                    const deg = (typeof heading === 'number' && !Number.isNaN(heading)) ? heading : gpsState.currentHeadingDeg;
+                    gpsCurrentMarkerObj.setLatLng([latitude, longitude]);
+                    gpsCurrentMarkerObj.setIcon(createHeadingMarkerIcon(deg));
+                    if (!gpsMapObj.hasLayer(gpsCurrentMarkerObj)) {
+                        gpsCurrentMarkerObj.addTo(gpsMapObj);
+                    }
+                    moveMapProgrammatically([latitude, longitude], 15);
                 }, () => {}, { enableHighAccuracy: true, timeout: 6000 });
             }
         }
@@ -2899,6 +3048,7 @@ ${trkpts}
                 document.getElementById('gpsViewTitle').textContent = t.gpsTrackTitle;
                 document.getElementById('gpsRecordingControls').classList.add('hidden');
                 document.getElementById('gpsInspectControls').classList.remove('hidden');
+                document.getElementById('btnToggleAutoFollow').classList.add('hidden');
 
                 const pts = (ride && Array.isArray(ride.track)) ? ride.track : [];
                 const calc = ride ? computeRideCalculatedData(ride) : { avgSpeed: 0 };
@@ -2934,14 +3084,20 @@ ${trkpts}
                 badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/40 shrink-0';
 
                 setGpsNotice(pts.length > 0 ? t.gpsNoticeTrack : t.gpsNoPointsMsg, pts.length > 0 ? 'info' : 'warn');
-                drawTrackOnMap(pts, true);
+                drawTrackOnMap(pts, { fitBounds: true });
             } else {
                 document.getElementById('gpsViewTitle').textContent = t.gpsViewTitle;
                 document.getElementById('gpsRecordingControls').classList.remove('hidden');
                 document.getElementById('gpsInspectControls').classList.add('hidden');
+                document.getElementById('btnToggleAutoFollow').classList.remove('hidden');
+                updateAutoFollowButtonUI();
                 refreshGpsUiTexts();
                 updateGpsLiveStatsUI();
-                drawTrackOnMap(gpsState.points, gpsState.points.length >= 2);
+                drawTrackOnMap(gpsState.points, {
+                    fitBounds: gpsState.points.length >= 2 && !gpsState.autoFollow,
+                    followLast: gpsState.points.length > 0 && gpsState.autoFollow,
+                    headingDeg: gpsState.currentHeadingDeg
+                });
                 if (gpsState.points.length === 0) {
                     centerMapOnCurrentPos();
                 }
@@ -2994,6 +3150,7 @@ ${trkpts}
         function refreshGpsUiTexts() {
             if (inspectingRideId) return;
             const t = i18n[currentLang];
+            updateAutoFollowButtonUI();
             const badge = document.getElementById('gpsStatusBadge');
             const startBtn = document.getElementById('btnStartGps');
             const pauseBtn = document.getElementById('btnPauseGps');
@@ -3067,6 +3224,9 @@ ${trkpts}
             const gpsReportedSpeedKmh = (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0)
                 ? pos.coords.speed * 3.6
                 : null;
+            const gpsHeadingDeg = (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading))
+                ? ((pos.coords.heading % 360) + 360) % 360
+                : null;
 
             gpsState.lastAccuracyM = acc;
 
@@ -3081,7 +3241,17 @@ ${trkpts}
 
             if (!prev) {
                 gpsState.currentSpeedKmh = gpsReportedSpeedKmh && gpsReportedSpeedKmh <= 130 ? Math.round(gpsReportedSpeedKmh * 10) / 10 : 0;
-                gpsState.points.push({ lat, lng, alt, speedKmh: gpsState.currentSpeedKmh, ts: nowTs });
+                if (gpsHeadingDeg !== null) {
+                    gpsState.currentHeadingDeg = gpsHeadingDeg;
+                }
+                gpsState.points.push({
+                    lat,
+                    lng,
+                    alt,
+                    speedKmh: gpsState.currentSpeedKmh,
+                    headingDeg: gpsState.currentHeadingDeg,
+                    ts: nowTs
+                });
             } else {
                 const segKm = haversineDistanceKm(prev.lat, prev.lng, lat, lng);
                 const dtHours = Math.max((nowTs - (prev.ts || nowTs)) / 3600000, 0.000277);
@@ -3089,8 +3259,23 @@ ${trkpts}
                 // Filtrer le bruit statique (< 2.5m)
                 if (segKm < 0.0025) {
                     gpsState.currentSpeedKmh = gpsReportedSpeedKmh && gpsReportedSpeedKmh < 2.5 ? 0 : (gpsReportedSpeedKmh ? Math.round(gpsReportedSpeedKmh * 10) / 10 : 0);
+                    if (gpsHeadingDeg !== null && gpsState.currentSpeedKmh > 1.5) {
+                        gpsState.currentHeadingDeg = gpsHeadingDeg;
+                    }
                     updateGpsLiveStatsUI();
+                    drawTrackOnMap(gpsState.points, {
+                        fitBounds: false,
+                        followLast: gpsState.autoFollow,
+                        headingDeg: gpsState.currentHeadingDeg
+                    });
                     return;
+                }
+
+                // Cap GPS prioritaire si fourni, sinon calculé entre deux points dès qu'il est disponible
+                if (gpsHeadingDeg !== null) {
+                    gpsState.currentHeadingDeg = gpsHeadingDeg;
+                } else {
+                    gpsState.currentHeadingDeg = computeBearingDeg(prev.lat, prev.lng, lat, lng);
                 }
 
                 const calcSegSpeedKmh = segKm / dtHours;
@@ -3111,14 +3296,22 @@ ${trkpts}
                     }
                 }
 
-                gpsState.points.push({ lat, lng, alt, speedKmh: gpsState.currentSpeedKmh, ts: nowTs });
+                gpsState.points.push({
+                    lat,
+                    lng,
+                    alt,
+                    speedKmh: gpsState.currentSpeedKmh,
+                    headingDeg: gpsState.currentHeadingDeg,
+                    ts: nowTs
+                });
             }
 
             updateGpsLiveStatsUI();
-            drawTrackOnMap(gpsState.points, false);
-            if (gpsMapObj) {
-                gpsMapObj.panTo([lat, lng], { animate: true });
-            }
+            drawTrackOnMap(gpsState.points, {
+                fitBounds: false,
+                followLast: gpsState.autoFollow,
+                headingDeg: gpsState.currentHeadingDeg
+            });
             saveGpsDraft();
         }
 
@@ -3193,10 +3386,12 @@ ${trkpts}
             }
             gpsState.status = 'recording';
             gpsState.currentSpeedKmh = 0;
+            gpsState.autoFollow = true;
             updateGpsIndicatorsBadge();
             refreshGpsUiTexts();
             attachGeolocationWatch();
             startChronometer();
+            centerMapOnCurrentPos();
             saveGpsDraft();
         }
 
@@ -3235,7 +3430,14 @@ ${trkpts}
             const finalDist = Math.round(gpsState.distanceKm * 100) / 100;
             const finalElev = Math.round(gpsState.elevationGainM);
             const finalDuration = secondsToDuration(gpsState.elapsedSec > 0 ? gpsState.elapsedSec : 1);
-            const savedTrack = gpsState.points.map(p => ({ lat: p.lat, lng: p.lng, alt: p.alt, speedKmh: p.speedKmh, ts: p.ts }));
+            const savedTrack = gpsState.points.map(p => ({
+                lat: p.lat,
+                lng: p.lng,
+                alt: p.alt,
+                speedKmh: p.speedKmh,
+                headingDeg: p.headingDeg,
+                ts: p.ts
+            }));
 
             const newRide = {
                 id: Date.now().toString(),
@@ -3267,13 +3469,15 @@ ${trkpts}
                 elevationGainM: 0,
                 elapsedSec: 0,
                 currentSpeedKmh: 0,
+                currentHeadingDeg: null,
+                autoFollow: true,
                 lastTickMs: null,
                 lastAccuracyM: null
             };
             localStorage.removeItem(STORAGE_GPS_DRAFT);
             updateGpsIndicatorsBadge();
             updateGpsLiveStatsUI();
-            drawTrackOnMap([], false);
+            drawTrackOnMap([], { fitBounds: false });
             refreshGpsUiTexts();
 
             populateYearFilter();
@@ -3304,6 +3508,8 @@ ${trkpts}
                 elevationGainM: 0,
                 elapsedSec: 0,
                 currentSpeedKmh: 0,
+                currentHeadingDeg: null,
+                autoFollow: true,
                 lastTickMs: null,
                 lastAccuracyM: null
             };
@@ -3312,7 +3518,7 @@ ${trkpts}
             localStorage.removeItem(STORAGE_GPS_DRAFT);
             updateGpsIndicatorsBadge();
             updateGpsLiveStatsUI();
-            drawTrackOnMap([], false);
+            drawTrackOnMap([], { fitBounds: false });
             refreshGpsUiTexts();
         }
 
