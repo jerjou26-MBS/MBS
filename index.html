@@ -226,7 +226,7 @@
                     <img src="logo.png" onerror="this.style.display='none'" alt="My Bike Stats" class="w-10 h-10 rounded-xl object-cover shadow-lg shadow-orange-500/20 shrink-0">
                     <div class="flex items-baseline flex-wrap">
                         <span class="text-lg sm:text-xl font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">My Bike Stats</span>
-                        <span class="hidden sm:inline-block text-xs text-slate-400 ml-2 font-mono">v1.0</span>
+                        <span class="hidden sm:inline-block text-xs text-slate-400 ml-2 font-mono">v1.6</span>
                     </div>
                 </div>
 
@@ -330,7 +330,7 @@
         <!-- Pied du menu avec Copyright -->
         <div class="pt-3 border-t border-slate-800/80 px-3 text-[11px] text-slate-500 flex items-center justify-between gap-2">
             <span class="truncate">&copy; 2026 MBS46</span>
-            <span class="font-mono shrink-0">v1.0</span>
+            <span class="font-mono shrink-0">v1.6</span>
         </div>
     </aside>
 
@@ -1293,7 +1293,7 @@
 				</div>
 				<div>
 					<h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
-					<p class="text-xs text-slate-400 font-mono">Version 1.5 &bull; &copy; 2026 MBS46</p>
+					<p class="text-xs text-slate-400 font-mono">Version 1.6 &bull; &copy; 2026 MBS46</p>
 				</div>
 			</div>
 
@@ -2066,11 +2066,23 @@
             const moyRef = actCfg.moyRef;
             const coef = actCfg.coef;
 
-            const baseEffort = (ride.distance / 10) + (ride.elevation / 100);
-            const speedRatio = moyRef > 0 ? (avgSpeed / moyRef) : 1;
+            const distance = parseFloat(ride.distance) || 0;
+            const elevation = parseFloat(ride.elevation) || 0;
+
+            // 1. Base effort
+            const baseEffort = (distance / 10) + (elevation / 100);
+
+            // 2. Facteur de pente (Ipente) : activé dès 5 km, plafonné à +0.8 (x1.8 max)
+            const slopePercent = distance > 0 ? (elevation / (distance * 10)) : 0;
+            const slopeFactor = 1 + (distance >= 5 ? Math.min(0.8, slopePercent * 0.06) : 0);
+
+            // 3. Ratio de vitesse adouci (^0.5)
+            const rawSpeedRatio = (moyRef > 0 && avgSpeed > 0) ? (avgSpeed / moyRef) : 0;
+            const speedRatio = rawSpeedRatio > 0 ? Math.pow(rawSpeedRatio, 0.5) : 0;
+
             const envCoeffs = dataIT * dataIC * dataItemp * dataIP;
 
-            const difficulty = baseEffort * speedRatio * coef * envCoeffs;
+            const difficulty = baseEffort * slopeFactor * speedRatio * coef * envCoeffs;
 
             return {
                 avgSpeed: Math.round(avgSpeed * 10) / 10,
@@ -4431,120 +4443,102 @@ ${trkpts}
                 date: formatExcelDateIfNeeded(row.Date ?? row.date),
                 activity,
                 location: String(row.Lieu ?? row.location ?? '').trim(),
-                distance: parseDecimalNumber(row.Distance_km ?? row.Distance ?? row.distance),
-                elevation: Math.round(parseDecimalNumber(row.Dplus_m ?? row.Dplus ?? row.elevation)),
-                duration: formatExcelDurationIfNeeded(row.Duree ?? row["Durée"] ?? row.duration),
+                distance: parseDecimalNumber(row.Distance_km ?? row.distance ?? row.Distance),
+                elevation: Math.round(parseDecimalNumber(row.Dplus_m ?? row.elevation ?? row['D+'])),
+                duration: formatExcelDurationIfNeeded(row.Duree ?? row.duration ?? row['Durée']),
                 ftp: String(row.FTP_W ?? row.FTP ?? row.ftp ?? '').trim(),
-                records: String(row.Records_Manuel ?? row.Records ?? row.Record ?? row.records ?? '').trim(),
+                records: String(row.Records_Manuel ?? row.Records ?? row.records ?? '').trim(),
                 route: String(row.Parcours ?? row.route ?? '').trim(),
-                conditions: String(row.Meteo ?? row["Météo"] ?? row.conditions ?? '').trim(),
+                conditions: String(row.Meteo ?? row.conditions ?? row['Météo'] ?? '').trim(),
                 it: String(row.IT ?? row.it ?? 'Sec').trim() || 'Sec',
                 ic: normalizeICValue(String(row.IC ?? row.ic ?? 'Vent faible < 15').trim()),
                 itemp: String(row.Itemp ?? row.itemp ?? 'Moyen 12-19').trim() || 'Moyen 12-19',
-                ip: String(row.IP ?? row.ip ?? 'Pas de pluie').trim() || 'Pas de pluie'
+                ip: String(row.IP ?? row.ip ?? 'Pas de pluie').trim() || 'Pas de pluie',
+                ...(Array.isArray(row.track) ? { track: row.track } : {})
             };
         }
 
-        // ==========================================
-        // FONCTIONS EXPORT CSV ET EXCEL (XLSX)
-        // ==========================================
+        // Export CSV (séparateur point-virgule + BOM UTF-8, compatible Excel FR)
         function exportCSV() {
             const t = i18n[currentLang];
-            if (rides.length === 0) {
-                alert(t.alertNoExport);
-                return;
-            }
+            if (rides.length === 0) return alert(t.alertNoExport);
+            updateRecordsSection();
 
-            const rows = rides.map(r => {
-                const ordered = buildRideExportRow(r);
-                return [
-                    ordered.ID,
-                    `"${ordered.Date.replace(/"/g, '""')}"`,
-                    `"${ordered["Activité"].replace(/"/g, '""')}"`,
-                    `"${ordered.Lieu.replace(/"/g, '""')}"`,
-                    ordered.Distance_km,
-                    ordered.Dplus_m,
-                    `"${ordered.Duree.replace(/"/g, '""')}"`,
-                    `"${ordered.FTP_W.replace(/"/g, '""')}"`,
-                    `"${ordered.Records_Manuel.replace(/"/g, '""')}"`,
-                    `"${ordered.Records_Tous.replace(/"/g, '""')}"`,
-                    `"${ordered.Parcours.replace(/"/g, '""')}"`,
-                    `"${ordered.Meteo.replace(/"/g, '""')}"`,
-                    `"${ordered.IT.replace(/"/g, '""')}"`,
-                    `"${ordered.IC.replace(/"/g, '""')}"`,
-                    `"${ordered.Itemp.replace(/"/g, '""')}"`,
-                    `"${ordered.IP.replace(/"/g, '""')}"`,
-                    ordered.Difficulte
-                ];
+            const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+            let csv = "\uFEFF" + RIDE_EXPORT_HEADERS.map(escapeCsv).join(";") + "\r\n";
+
+            rides.forEach(r => {
+                const rowObj = buildRideExportRow(r);
+                const line = RIDE_EXPORT_HEADERS.map(col => escapeCsv(rowObj[col])).join(";");
+                csv += line + "\r\n";
             });
 
-            const csvContent = "data:text/csv;charset=utf-8,\uFEFF"
-                + RIDE_EXPORT_HEADERS.join(";") + "\n"
-                + rows.map(e => e.join(";")).join("\n");
-
-            const encodedUri = encodeURI(csvContent);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `MyBikeStats_${new Date().toISOString().split('T')[0]}.csv`);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `MyBikeStats_Export_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
+        // Export Excel XLSX
         function exportXLSX() {
             const t = i18n[currentLang];
-            if (rides.length === 0) {
-                alert(t.alertNoExport);
-                return;
-            }
+            if (rides.length === 0) return alert(t.alertNoExport);
+            updateRecordsSection();
 
-            const dataToExport = rides.map(r => buildRideExportRow(r));
-            const ws = XLSX.utils.json_to_sheet(dataToExport, { header: RIDE_EXPORT_HEADERS });
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Sorties_Velo");
+            const data = rides.map(r => buildRideExportRow(r));
 
-            XLSX.writeFile(wb, `MyBikeStats_${new Date().toISOString().split('T')[0]}.xlsx`);
+            const worksheet = XLSX.utils.json_to_sheet(data, { header: RIDE_EXPORT_HEADERS });
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Sorties");
+            XLSX.writeFile(workbook, `MyBikeStats_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
         }
 
-        // ==========================================
-        // IMPORTATION DE DONNÉES (CSV, EXCEL, JSON)
-        // ==========================================
+        // Import Data (CSV / XLSX / JSON)
         function importData(event) {
             const t = i18n[currentLang];
             const file = event.target.files[0];
             if (!file) return;
 
+            const ext = file.name.split('.').pop().toLowerCase();
             const reader = new FileReader();
-            const fileName = file.name.toLowerCase();
 
             reader.onload = function(e) {
                 try {
-                    const data = e.target.result;
                     let importedRides = [];
 
-                    if (fileName.endsWith('.json')) {
-                        const parsed = JSON.parse(data);
-                        if (Array.isArray(parsed)) {
-                            importedRides = parsed.map(item => parseRideFromOrderedRow(item));
+                    if (ext === 'json') {
+                        const raw = JSON.parse(e.target.result);
+                        const list = Array.isArray(raw) ? raw : [];
+                        importedRides = list.map(item => parseRideFromOrderedRow(item));
+                    } else if (ext === 'csv') {
+                        const text = String(e.target.result || '').replace(/^\uFEFF/, '');
+                        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+                        if (lines.length === 0) {
+                            alert(t.alertImportEmpty);
+                            return;
                         }
-                    } else if (fileName.endsWith('.csv') || fileName.endsWith('.xlsx')) {
-                        let workbook;
-                        if (fileName.endsWith('.csv')) {
-                            workbook = XLSX.read(data, { type: 'string', raw: true });
-                        } else {
-                            workbook = XLSX.read(data, { type: 'binary' });
-                        }
-
-                        const firstSheetName = workbook.SheetNames[0];
-                        const worksheet = workbook.Sheets[firstSheetName];
-                        const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-
-                        importedRides = jsonRows
-                            .filter(row => {
-                                const hasDate = row.Date !== undefined && String(row.Date).trim() !== '';
-                                const hasDist = row.Distance_km !== undefined && String(row.Distance_km).trim() !== '';
-                                return hasDate || hasDist;
-                            })
+                        const separator = (lines[0].split(';').length >= lines[0].split(',').length) ? ';' : ',';
+                        const workbook = XLSX.read(text, { type: 'string', FS: separator, raw: true });
+                        const sheetName = workbook.SheetNames[0];
+                        const sheet = workbook.Sheets[sheetName];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+                        importedRides = rows
+                            .filter(row => Object.values(row).some(v => String(v).trim() !== ''))
+                            .map(row => parseRideFromOrderedRow(row));
+                    } else {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheetName = workbook.SheetNames[0];
+                        const sheet = workbook.Sheets[sheetName];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+                        importedRides = rows
+                            .filter(row => Object.values(row).some(v => String(v).trim() !== ''))
                             .map(row => parseRideFromOrderedRow(row));
                     }
 
@@ -4554,11 +4548,9 @@ ${trkpts}
                     }
 
                     const addedCount = addImportedRides(importedRides);
-
                     populateYearFilter();
                     updateRecordsSection();
                     applyFilters();
-
                     alert(`${addedCount} ${t.alertImportSuccess}`);
                 } catch (err) {
                     console.error(err);
@@ -4568,10 +4560,10 @@ ${trkpts}
                 }
             };
 
-            if (fileName.endsWith('.csv') || fileName.endsWith('.json')) {
-                reader.readAsText(file, 'UTF-8');
+            if (ext === 'csv' || ext === 'json') {
+                reader.readAsText(file, 'utf-8');
             } else {
-                reader.readAsBinaryString(file);
+                reader.readAsArrayBuffer(file);
             }
         }
     </script>
