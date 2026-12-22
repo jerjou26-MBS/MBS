@@ -226,7 +226,7 @@
                     <img src="logo.png" onerror="this.style.display='none'" alt="My Bike Stats" class="w-10 h-10 rounded-xl object-cover shadow-lg shadow-orange-500/20 shrink-0">
                     <div class="flex items-baseline flex-wrap">
                         <span class="text-lg sm:text-xl font-bold bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">My Bike Stats</span>
-                        <span class="hidden sm:inline-block text-xs text-slate-400 ml-2 font-mono">v1.5</span>
+                        <span class="hidden sm:inline-block text-xs text-slate-400 ml-2 font-mono">v1.7</span>
                     </div>
                 </div>
 
@@ -330,7 +330,7 @@
         <!-- Pied du menu avec Copyright -->
         <div class="pt-3 border-t border-slate-800/80 px-3 text-[11px] text-slate-500 flex items-center justify-between gap-2">
             <span class="truncate">&copy; 2026 MBS46</span>
-            <span class="font-mono shrink-0">v1.5</span>
+            <span class="font-mono shrink-0">v1.7</span>
         </div>
     </aside>
 
@@ -441,15 +441,15 @@
                     </div>
                 </div>
 
-                <!-- Score Difficulté Moy. -->
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group col-span-2 lg:col-span-1">
-                    <div class="absolute -right-2 -bottom-2 opacity-10 text-orange-500 text-6xl group-hover:scale-110 transition-transform">
+                <!-- Score Difficulté Moy. (couleur de fond dynamique selon le score) -->
+                <div id="kpiDiffCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group col-span-2 lg:col-span-1 transition-colors duration-300">
+                    <div id="kpiDiffIconBg" class="absolute -right-2 -bottom-2 opacity-15 text-white text-6xl group-hover:scale-110 transition-transform">
                         <i class="fa-solid fa-bolt"></i>
                     </div>
-                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider" data-i18n="kpiDiff">Diff. Moyenne</span>
+                    <span id="kpiDiffLabel" class="text-xs font-medium text-slate-400 uppercase tracking-wider" data-i18n="kpiDiff">Diff. Moyenne</span>
                     <div class="mt-2">
                         <span id="kpiDiff" class="text-2xl sm:text-3xl font-bold text-orange-400">0.0</span>
-                        <span class="text-xs text-slate-500 ml-1">pts</span>
+                        <span id="kpiDiffUnit" class="text-xs text-slate-500 ml-1">pts</span>
                     </div>
                 </div>
             </section>
@@ -1010,6 +1010,10 @@
                             class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
                             <i class="fa-solid fa-gauge-high mr-1"></i><span data-i18n="progFilterAvg">Moyenne</span>
                         </button>
+                        <button type="button" data-metric="difficulty" onclick="toggleProgressionMetric('difficulty')"
+                            class="prog-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-fire mr-1"></i><span data-i18n="progFilterDiff">Difficultés</span>
+                        </button>
                     </div>
 
                     <!-- Périodes rapides + Reset zoom -->
@@ -1293,7 +1297,7 @@
 				</div>
 				<div>
 					<h2 class="text-xl font-bold text-white" data-i18n="aboutTitle">À propos de My Bike Stats</h2>
-					<p class="text-xs text-slate-400 font-mono">Version 1.5 &bull; &copy; 2026 MBS46</p>
+					<p class="text-xs text-slate-400 font-mono">Version 1.7 &bull; &copy; 2026 MBS46</p>
 				</div>
 			</div>
 
@@ -1554,11 +1558,13 @@
                 progFilterElev: "D+",
                 progFilterDur: "Durée",
                 progFilterAvg: "Moyenne",
+                progFilterDiff: "Difficultés",
                 progPeriodAll: "Tout",
                 progResetZoom: "Reset",
                 chartDurLabel: "Durée (h)",
                 chartFtpLabel: "FTP (W)",
                 chartAvgLabel: "Moyenne (km/h)",
+                chartDiffPtsLabel: "Difficulté (pts)",
                 recordsSummaryTitle: "Synthèse des Records",
                 autoRecordsBadge: "Détection auto + manuel",
                 autoRecKm: "Record Distance",
@@ -1739,11 +1745,13 @@
                 progFilterElev: "D+",
                 progFilterDur: "Duration",
                 progFilterAvg: "Avg Speed",
+                progFilterDiff: "Difficulty",
                 progPeriodAll: "All",
                 progResetZoom: "Reset",
                 chartDurLabel: "Duration (h)",
                 chartFtpLabel: "FTP (W)",
                 chartAvgLabel: "Avg Speed (km/h)",
+                chartDiffPtsLabel: "Difficulty (pts)",
                 recordsSummaryTitle: "Records Summary",
                 autoRecordsBadge: "Auto + manual detection",
                 autoRecKm: "Distance Record",
@@ -2066,11 +2074,23 @@
             const moyRef = actCfg.moyRef;
             const coef = actCfg.coef;
 
-            const baseEffort = (ride.distance / 10) + (ride.elevation / 100);
-            const speedRatio = moyRef > 0 ? (avgSpeed / moyRef) : 1;
+            const distance = parseFloat(ride.distance) || 0;
+            const elevation = parseFloat(ride.elevation) || 0;
+
+            // 1. Base effort
+            const baseEffort = (distance / 10) + (elevation / 100);
+
+            // 2. Facteur de pente (Ipente) : activé dès 5 km, plafonné à +0.8 (x1.8 max)
+            const slopePercent = distance > 0 ? (elevation / (distance * 10)) : 0;
+            const slopeFactor = 1 + (distance >= 5 ? Math.min(0.8, slopePercent * 0.06) : 0);
+
+            // 3. Ratio de vitesse adouci (^0.5)
+            const rawSpeedRatio = (moyRef > 0 && avgSpeed > 0) ? (avgSpeed / moyRef) : 0;
+            const speedRatio = rawSpeedRatio > 0 ? Math.pow(rawSpeedRatio, 0.5) : 0;
+
             const envCoeffs = dataIT * dataIC * dataItemp * dataIP;
 
-            const difficulty = baseEffort * speedRatio * coef * envCoeffs;
+            const difficulty = baseEffort * slopeFactor * speedRatio * coef * envCoeffs;
 
             return {
                 avgSpeed: Math.round(avgSpeed * 10) / 10,
@@ -2469,6 +2489,28 @@
             document.getElementById('kpiElevation').textContent = totalElev.toLocaleString(currentLang === 'en' ? 'en-US' : 'fr-FR');
             document.getElementById('kpiSpeed').textContent = (Math.round(avgSpeed * 10) / 10).toFixed(1);
             document.getElementById('kpiDiff').textContent = (Math.round(avgDiff * 10) / 10).toFixed(1);
+
+            // Mise à jour dynamique de la couleur de fond du bloc "Diff. Moyenne" selon le score
+            const diffCard = document.getElementById('kpiDiffCard');
+            const diffVal = document.getElementById('kpiDiff');
+            const diffLabel = document.getElementById('kpiDiffLabel');
+            const diffUnit = document.getElementById('kpiDiffUnit');
+            if (diffCard && diffVal && diffLabel && diffUnit) {
+                if (count === 0) {
+                    diffCard.style.backgroundColor = '';
+                    diffCard.style.borderColor = '';
+                    diffVal.className = 'text-2xl sm:text-3xl font-bold text-orange-400';
+                    diffLabel.className = 'text-xs font-medium text-slate-400 uppercase tracking-wider';
+                    diffUnit.className = 'text-xs text-slate-500 ml-1';
+                } else {
+                    const diffCat = getDifficultyCategory(avgDiff);
+                    diffCard.style.backgroundColor = diffCat.color;
+                    diffCard.style.borderColor = diffCat.color;
+                    diffVal.className = 'text-2xl sm:text-3xl font-bold text-white drop-shadow-sm';
+                    diffLabel.className = 'text-xs font-semibold text-white/90 uppercase tracking-wider';
+                    diffUnit.className = 'text-xs text-white/80 ml-1';
+                }
+            }
         }
 
         function updateTable(list) {
@@ -3577,7 +3619,8 @@ ${trkpts}
             elevation: true,
             duration: false,
             ftp: false,
-            avgSpeed: false
+            avgSpeed: false,
+            difficulty: false
         };
 
         const PROG_FILTER_STYLES = {
@@ -3585,7 +3628,8 @@ ${trkpts}
             elevation: ['bg-sky-500/20', 'border-sky-500', 'text-sky-300'],
             duration: ['bg-emerald-500/20', 'border-emerald-500', 'text-emerald-300'],
             ftp: ['bg-purple-500/20', 'border-purple-500', 'text-purple-300'],
-            avgSpeed: ['bg-amber-500/20', 'border-amber-500', 'text-amber-300']
+            avgSpeed: ['bg-amber-500/20', 'border-amber-500', 'text-amber-300'],
+            difficulty: ['bg-rose-500/20', 'border-rose-500', 'text-rose-300']
         };
         const PROG_INACTIVE_STYLES = ['bg-slate-800', 'border-slate-700', 'text-slate-400', 'hover:text-slate-200'];
 
@@ -3739,6 +3783,20 @@ ${trkpts}
                 });
             }
 
+            if (activeProgressionMetrics.difficulty) {
+                datasets.push({
+                    type: 'line',
+                    label: t.chartDiffPtsLabel,
+                    data: periodRides.map(r => computeRideCalculatedData(r).difficulty),
+                    borderColor: '#f43f5e',
+                    backgroundColor: 'rgba(244, 63, 94, 0.15)',
+                    borderWidth: 2,
+                    pointRadius: pointR,
+                    tension: 0.25,
+                    yAxisID: 'yDiff'
+                });
+            }
+
             return datasets;
         }
 
@@ -3806,7 +3864,8 @@ ${trkpts}
                         yElev: { type: 'linear', display: false },
                         yDur: { type: 'linear', display: false },
                         yFtp: { type: 'linear', display: false },
-                        yAvg: { type: 'linear', display: false }
+                        yAvg: { type: 'linear', display: false },
+                        yDiff: { type: 'linear', display: false }
                     },
                     plugins: {
                         legend: { display: false },
@@ -4114,6 +4173,13 @@ ${trkpts}
                                 display: activeProgressionMetrics.avgSpeed,
                                 grid: { display: false },
                                 ticks: { color: '#fbbf24' }
+                            },
+                            yDiff: {
+                                type: 'linear',
+                                position: 'right',
+                                display: activeProgressionMetrics.difficulty,
+                                grid: { display: false },
+                                ticks: { color: '#fb7185' }
                             }
                         },
                         plugins: {
@@ -4359,201 +4425,128 @@ ${trkpts}
             };
         }
 
-        function formatExcelDateIfNeeded(rawDate) {
-            if (rawDate === null || rawDate === undefined || rawDate === '') return getTodayFormatted();
-            if (typeof rawDate === 'number' && XLSX.SSF && XLSX.SSF.parse_date_code) {
-                const parsed = XLSX.SSF.parse_date_code(rawDate);
-                if (parsed && parsed.y && parsed.m && parsed.d) {
-                    return `${String(parsed.d).padStart(2, '0')}/${String(parsed.m).padStart(2, '0')}/${parsed.y}`;
-                }
-            }
-            return String(rawDate).trim();
-        }
-
-        function formatExcelDurationIfNeeded(rawDuration) {
-            if (rawDuration === null || rawDuration === undefined || rawDuration === '') return '01:00:00';
-            if (typeof rawDuration === 'number' && rawDuration >= 0 && rawDuration < 1) {
-                const totalSeconds = Math.round(rawDuration * 86400);
-                const h = Math.floor(totalSeconds / 3600);
-                const m = Math.floor((totalSeconds % 3600) / 60);
-                const s = totalSeconds % 60;
-                return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-            }
-            return String(rawDuration).trim();
-        }
-
-        function parseDecimalNumber(val) {
-            if (typeof val === 'number') return isNaN(val) ? 0 : val;
-            if (val === null || val === undefined) return 0;
-            const normalized = String(val).replace(/\s/g, '').replace(',', '.');
-            const num = parseFloat(normalized);
-            return isNaN(num) ? 0 : num;
-        }
-
-        function parseRideFromOrderedRow(item) {
-            const row = Array.isArray(item)
-                ? {
-                    ID: item[0],
-                    Date: item[1],
-                    "Activité": item[2],
-                    Lieu: item[3],
-                    Distance_km: item[4],
-                    Dplus_m: item[5],
-                    Duree: item[6],
-                    FTP_W: item[7],
-                    Records_Manuel: item[8],
-                    Records_Tous: item[9],
-                    Parcours: item[10],
-                    Meteo: item[11],
-                    IT: item[12],
-                    IC: item[13],
-                    Itemp: item[14],
-                    IP: item[15]
-                }
-                : item;
-
-            const rawId = row.ID ?? row.id;
-            const id = (rawId !== undefined && rawId !== null && String(rawId).trim() !== '')
-                ? String(rawId).trim()
-                : (Date.now().toString() + Math.random().toString(36).substr(2, 4));
-
-            const rawActivity = String(row["Activité"] ?? row.Activite ?? row.activity ?? 'VTT').trim();
-            const activity = ['VTT', 'Gravel', 'Route', 'Virtuel', 'VAE'].includes(rawActivity) ? rawActivity : (rawActivity || 'VTT');
-
-            return {
-                id,
-                date: formatExcelDateIfNeeded(row.Date ?? row.date),
-                activity,
-                location: String(row.Lieu ?? row.location ?? '').trim(),
-                distance: parseDecimalNumber(row.Distance_km ?? row.Distance ?? row.distance),
-                elevation: Math.round(parseDecimalNumber(row.Dplus_m ?? row.Dplus ?? row.elevation)),
-                duration: formatExcelDurationIfNeeded(row.Duree ?? row["Durée"] ?? row.duration),
-                ftp: String(row.FTP_W ?? row.FTP ?? row.ftp ?? '').trim(),
-                records: String(row.Records_Manuel ?? row.Records ?? row.Record ?? row.records ?? '').trim(),
-                route: String(row.Parcours ?? row.route ?? '').trim(),
-                conditions: String(row.Meteo ?? row["Météo"] ?? row.conditions ?? '').trim(),
-                it: String(row.IT ?? row.it ?? 'Sec').trim() || 'Sec',
-                ic: normalizeICValue(String(row.IC ?? row.ic ?? 'Vent faible < 15').trim()),
-                itemp: String(row.Itemp ?? row.itemp ?? 'Moyen 12-19').trim() || 'Moyen 12-19',
-                ip: String(row.IP ?? row.ip ?? 'Pas de pluie').trim() || 'Pas de pluie'
-            };
-        }
-
-        // ==========================================
-        // FONCTIONS EXPORT CSV ET EXCEL (XLSX)
-        // ==========================================
         function exportCSV() {
             const t = i18n[currentLang];
-            if (rides.length === 0) {
+            if (!Array.isArray(rides) || rides.length === 0) {
                 alert(t.alertNoExport);
                 return;
             }
 
-            const rows = rides.map(r => {
-                const ordered = buildRideExportRow(r);
-                return [
-                    ordered.ID,
-                    `"${ordered.Date.replace(/"/g, '""')}"`,
-                    `"${ordered["Activité"].replace(/"/g, '""')}"`,
-                    `"${ordered.Lieu.replace(/"/g, '""')}"`,
-                    ordered.Distance_km,
-                    ordered.Dplus_m,
-                    `"${ordered.Duree.replace(/"/g, '""')}"`,
-                    `"${ordered.FTP_W.replace(/"/g, '""')}"`,
-                    `"${ordered.Records_Manuel.replace(/"/g, '""')}"`,
-                    `"${ordered.Records_Tous.replace(/"/g, '""')}"`,
-                    `"${ordered.Parcours.replace(/"/g, '""')}"`,
-                    `"${ordered.Meteo.replace(/"/g, '""')}"`,
-                    `"${ordered.IT.replace(/"/g, '""')}"`,
-                    `"${ordered.IC.replace(/"/g, '""')}"`,
-                    `"${ordered.Itemp.replace(/"/g, '""')}"`,
-                    `"${ordered.IP.replace(/"/g, '""')}"`,
-                    ordered.Difficulte
-                ];
+            const escapeCsvCell = (val) => {
+                const str = String(val ?? '');
+                if (/[;"\n\r]/.test(str)) {
+                    return `"${str.replace(/"/g, '""')}"`;
+                }
+                return str;
+            };
+
+            const lines = [RIDE_EXPORT_HEADERS.map(escapeCsvCell).join(';')];
+            rides.forEach((r) => {
+                const row = buildRideExportRow(r);
+                lines.push(RIDE_EXPORT_HEADERS.map((h) => escapeCsvCell(row[h])).join(';'));
             });
 
-            const csvContent = "data:text/csv;charset=utf-8,\uFEFF"
-                + RIDE_EXPORT_HEADERS.join(";") + "\n"
-                + rows.map(e => e.join(";")).join("\n");
-
-            const encodedUri = encodeURI(csvContent);
+            const csvContent = "\uFEFF" + lines.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `MyBikeStats_${new Date().toISOString().split('T')[0]}.csv`);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `MyBikeStats_Export_${new Date().toISOString().split('T')[0]}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         function exportXLSX() {
             const t = i18n[currentLang];
-            if (rides.length === 0) {
+            if (!Array.isArray(rides) || rides.length === 0) {
                 alert(t.alertNoExport);
                 return;
             }
 
-            const dataToExport = rides.map(r => buildRideExportRow(r));
-            const ws = XLSX.utils.json_to_sheet(dataToExport, { header: RIDE_EXPORT_HEADERS });
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Sorties_Velo");
+            const dataRows = rides.map(buildRideExportRow);
+            const ws = XLSX.utils.json_to_sheet(dataRows, { header: RIDE_EXPORT_HEADERS });
+            ws['!cols'] = RIDE_EXPORT_HEADERS.map((h) => ({
+                wch: Math.max(h.length + 2, 14)
+            }));
 
-            XLSX.writeFile(wb, `MyBikeStats_${new Date().toISOString().split('T')[0]}.xlsx`);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sorties");
+            XLSX.writeFile(wb, `MyBikeStats_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
         }
 
-        // ==========================================
-        // IMPORTATION DE DONNÉES (CSV, EXCEL, JSON)
-        // ==========================================
+        function normalizeImportedRide(raw, idx) {
+            const get = (...keys) => {
+                for (const k of keys) {
+                    if (raw && raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== '') {
+                        return raw[k];
+                    }
+                }
+                return '';
+            };
+
+            const idVal = String(get('ID', 'id') || `${Date.now()}_${idx}`);
+            const distRaw = String(get('Distance_km', 'distance', 'Distance', 'km')).replace(',', '.');
+            const elevRaw = String(get('Dplus_m', 'elevation', 'D+', 'Dplus')).replace(',', '.');
+
+            return {
+                id: idVal,
+                date: String(get('Date', 'date') || getTodayFormatted()).trim(),
+                activity: String(get('Activité', 'Activite', 'activity', 'Activity') || 'VTT').trim(),
+                location: String(get('Lieu', 'location', 'Location')).trim(),
+                distance: parseFloat(distRaw) || 0,
+                elevation: parseInt(parseFloat(elevRaw), 10) || 0,
+                duration: String(get('Duree', 'Durée', 'duration', 'Duration') || '00:00:00').trim(),
+                ftp: String(get('FTP_W', 'ftp', 'FTP')).trim(),
+                records: String(get('Records_Manuel', 'records', 'Records')).trim(),
+                route: String(get('Parcours', 'route', 'Route')).trim(),
+                conditions: String(get('Meteo', 'Météo', 'conditions', 'Conditions')).trim(),
+                it: String(get('IT', 'it') || 'Sec').trim(),
+                ic: normalizeICValue(String(get('IC', 'ic') || 'Vent faible < 15').trim()),
+                itemp: String(get('Itemp', 'itemp') || 'Moyen 12-19').trim(),
+                ip: String(get('IP', 'ip') || 'Pas de pluie').trim()
+            };
+        }
+
         function importData(event) {
-            const t = i18n[currentLang];
             const file = event.target.files[0];
             if (!file) return;
+            const t = i18n[currentLang];
+            const ext = file.name.split('.').pop().toLowerCase();
 
             const reader = new FileReader();
-            const fileName = file.name.toLowerCase();
-
             reader.onload = function(e) {
                 try {
-                    const data = e.target.result;
-                    let importedRides = [];
+                    let parsedRows = [];
 
-                    if (fileName.endsWith('.json')) {
-                        const parsed = JSON.parse(data);
-                        if (Array.isArray(parsed)) {
-                            importedRides = parsed.map(item => parseRideFromOrderedRow(item));
-                        }
-                    } else if (fileName.endsWith('.csv') || fileName.endsWith('.xlsx')) {
-                        let workbook;
-                        if (fileName.endsWith('.csv')) {
-                            workbook = XLSX.read(data, { type: 'string', raw: true });
-                        } else {
-                            workbook = XLSX.read(data, { type: 'binary' });
-                        }
-
-                        const firstSheetName = workbook.SheetNames[0];
-                        const worksheet = workbook.Sheets[firstSheetName];
-                        const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-
-                        importedRides = jsonRows
-                            .filter(row => {
-                                const hasDate = row.Date !== undefined && String(row.Date).trim() !== '';
-                                const hasDist = row.Distance_km !== undefined && String(row.Distance_km).trim() !== '';
-                                return hasDate || hasDist;
-                            })
-                            .map(row => parseRideFromOrderedRow(row));
+                    if (ext === 'json') {
+                        const json = JSON.parse(e.target.result);
+                        parsedRows = Array.isArray(json) ? json : [];
+                    } else if (ext === 'xlsx') {
+                        const data = new Uint8Array(e.target.result);
+                        const wb = XLSX.read(data, { type: 'array' });
+                        const firstSheet = wb.SheetNames[0];
+                        parsedRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
+                    } else if (ext === 'csv') {
+                        const text = String(e.target.result || '').replace(/^\uFEFF/, '');
+                        const wb = XLSX.read(text, { type: 'string', FS: ';' });
+                        const firstSheet = wb.SheetNames[0];
+                        parsedRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
                     }
 
-                    if (importedRides.length === 0) {
+                    if (!Array.isArray(parsedRows) || parsedRows.length === 0) {
                         alert(t.alertImportEmpty);
                         return;
                     }
 
-                    const addedCount = addImportedRides(importedRides);
+                    const normalized = parsedRows.map((row, i) => normalizeImportedRide(row, i));
+                    const added = addImportedRides(normalized);
 
                     populateYearFilter();
                     updateRecordsSection();
                     applyFilters();
-
-                    alert(`${addedCount} ${t.alertImportSuccess}`);
+                    alert(`${added} ${t.alertImportSuccess}`);
                 } catch (err) {
                     console.error(err);
                     alert(t.alertImportError);
@@ -4562,10 +4555,10 @@ ${trkpts}
                 }
             };
 
-            if (fileName.endsWith('.csv') || fileName.endsWith('.json')) {
-                reader.readAsText(file, 'UTF-8');
+            if (ext === 'xlsx') {
+                reader.readAsArrayBuffer(file);
             } else {
-                reader.readAsBinaryString(file);
+                reader.readAsText(file, 'utf-8');
             }
         }
     </script>
